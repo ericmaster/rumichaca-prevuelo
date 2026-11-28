@@ -62,4 +62,4 @@
 - Reporte: `docs/REVIEW-UX.md` ("¿parece hecha con IA? ¿qué la haría ver profesional?").
 - Último veredicto del revisor (Claude Opus 5.5, ronda 3): AJUSTAR por R3-1 (ruta simulada recomendada). R3-1..R3-9 corregidos en cfd4b73; sin ronda 4 (el supervisor revisa visualmente).
 
-Aprobado: PENDIENTE — Eric debe aprobar la UI
+Aprobado: Eric, 2026-11-28 13:43, "se ve bien"
