@@ -16,7 +16,7 @@ const optStr = z.preprocess((val) => {
 
 const optNum = z.preprocess(
   (val) => (val === null || val === undefined ? undefined : val),
-  z.number().finite().nonnegative().optional(),
+  z.number().finite().optional(),
 );
 
 export const PartySchema = z
@@ -30,7 +30,7 @@ export const InvoiceLineSchema = z
   .object({
     description: z.string().trim().min(1),
     quantity: optNum,
-    valueUsd: z.number().finite().nonnegative(),
+    valueUsd: z.number().finite(),
     hsDeclared: optStr,
   })
   .strip();
@@ -150,5 +150,24 @@ export const HS_PROPOSALS_JSON_SCHEMA: Record<string, unknown> = {
         },
       },
     },
+  },
+};
+
+export const VerifyHsSchema = z
+  .object({
+    compatible: z.boolean(),
+    reason: z.string().trim().min(1).max(200),
+  })
+  .strip();
+
+export type VerifyHsData = z.infer<typeof VerifyHsSchema>;
+
+export const VERIFY_HS_JSON_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["compatible", "reason"],
+  properties: {
+    compatible: { type: "boolean" },
+    reason: { type: "string" },
   },
 };

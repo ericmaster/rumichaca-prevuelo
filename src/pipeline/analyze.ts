@@ -1,0 +1,507 @@
+import { extractInvoice } from "../ai/extract";
+import { proposeHs } from "../ai/propose";
+import { DEFAULT_AI_MODEL, type AiBinding, type AiUsage } from "../ai/run";
+import type { ExtractedInvoice, HsProposalItem } from "../ai/schemas";
+import { verifyHs } from "../ai/verify";
+import { buildExpediente } from "../core/expediente";
+import { computeIsd, normalizeHs as normalizeCoreHs, resolveLine } from "../core/isd";
+import { compareRoutes } from "../core/routes";
+import type {
+  ComparedRouteQuote,
+  ExpedienteResult,
+  Invoice,
+  IsdComputation,
+  MotivoEnvio,
+  ResolvedLine,
+  RouteId,
+  ValidationIssue,
+} from "../core/types";
+import { checkInvoice } from "../core/validators";
+
+export interface AnalyzePrices {
+  trm: {
+    valor: number;
+    desde: string;
+    hasta: string;
+    asOf: number;
+    stale?: boolean;
+  } | null;
+  belo: {
+    bidUsdtColt: number;
+    askUsdtColt: number;
+    asOf: number;
+    stale: boolean;
+  } | null;
+}
+
+export interface AnalyzeDeps {
+  ai: AiBinding;
+  model?: string;
+  prices: AnalyzePrices;
+}
+
+export interface AnalyzeInput {
+  text: string;
+  exemption?: boolean;
+  corresponsalUsd?: number;
+  confirmations?: Record<number, string>;
+  motivo?: MotivoEnvio | null;
+  daiNumber?: string | null;
+  cambioDeclarationAcknowledged?: boolean;
+  routeId?: RouteId | null;
+}
+
+export type AnalyzeStatus = "READY" | "NEEDS_INPUT" | "BLOCKED" | "EXTRACTION_FAILED";
+
+export type AnalyzeIssue =
+  | ValidationIssue
+  | {
+      code: "DUPLICATE_INVOICE" | "HS_CONFLICT";
+      severity: "BLOCK";
+      message: string;
+      lineIndex?: number;
+    };
+
+export type AnalyzedLine = ResolvedLine & {
+  proposals?: HsProposalItem[];
+  hsVerified?: boolean;
+};
+
+export interface AnalyzePricesAsOf {
+  belo: { asOf: string; stale: boolean } | null;
+  trm: { asOf: string; desde: string; hasta: string; stale?: boolean } | null;
+}
+
+export interface AnalyzeResult {
+  status: AnalyzeStatus;
+  reason?: string;
+  extraction: ExtractedInvoice | null;
+  issues: AnalyzeIssue[];
+  lines: AnalyzedLine[];
+  isd: IsdComputation | null;
+  routes: ComparedRouteQuote[];
+  expediente: ExpedienteResult | null;
+  blockedReasons: string[];
+  latencyMs: { extract: number; total: number };
+  usage?: AiUsage;
+  model: string;
+  asOf: AnalyzePricesAsOf;
+  disclaimers: string[];
+}
+
+const LINE_CONCURRENCY = 3;
+
+async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+
+  async function worker(): Promise<void> {
+    while (true) {
+      const idx = cursor;
+      cursor++;
+      if (idx >= items.length) return;
+      results[idx] = await fn(items[idx], idx);
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
+function accumulateUsage(usages: ReadonlyArray<AiUsage | undefined>): AiUsage | undefined {
+  let promptTokens = 0;
+  let completionTokens = 0;
+  let totalTokens = 0;
+  let hasPrompt = false;
+  let hasCompletion = false;
+  let hasTotal = false;
+
+  for (const u of usages) {
+    if (!u) continue;
+    if (u.promptTokens !== undefined) {
+      promptTokens += u.promptTokens;
+      hasPrompt = true;
+    }
+    if (u.completionTokens !== undefined) {
+      completionTokens += u.completionTokens;
+      hasCompletion = true;
+    }
+    if (u.totalTokens !== undefined) {
+      totalTokens += u.totalTokens;
+      hasTotal = true;
+    }
+  }
+
+  if (!hasPrompt && !hasCompletion && !hasTotal) return undefined;
+  const out: AiUsage = {};
+  if (hasPrompt) out.promptTokens = promptTokens;
+  if (hasCompletion) out.completionTokens = completionTokens;
+  if (hasTotal) out.totalTokens = totalTokens;
+  return out;
+}
+
+function dedupe(items: readonly string[]): string[] {
+  return [...new Set(items.filter((s) => s.trim().length > 0))];
+}
+
+function buildPricesAsOf(prices: AnalyzePrices): AnalyzePricesAsOf {
+  return {
+    belo: prices.belo
+      ? {
+          asOf: new Date(prices.belo.asOf).toISOString(),
+          stale: prices.belo.stale,
+        }
+      : null,
+    trm: prices.trm
+      ? {
+          asOf: new Date(prices.trm.asOf).toISOString(),
+          desde: prices.trm.desde,
+          hasta: prices.trm.hasta,
+          ...(prices.trm.stale !== undefined ? { stale: prices.trm.stale } : {}),
+        }
+      : null,
+  };
+}
+
+function buildDisclaimers(exemption: boolean, prices: AnalyzePrices): string[] {
+  const list = [
+    "Datos simulados; la app no mueve dinero.",
+    exemption
+      ? "Exención quincenal $1.446: NO VERIFICADA; este cálculo es CON exención (supuesto pro rata, no verificado)."
+      : "Exención quincenal $1.446: NO VERIFICADA; este cálculo es SIN exención.",
+  ];
+  if (prices.belo?.stale || prices.trm?.stale) {
+    list.push("Cotización de precios en caché (stale ≤5 min); verificar antes de operar.");
+  }
+  return list;
+}
+
+function detectDuplicateInvoice(text: string): string | null {
+  const headerMatches = text.match(
+    /^\s*FACTURA\b[^\n]*(?:\bN(?:ro|o)?\.?|[#°º]|COMERCIAL|ELECTR[OÓ]NICA|SIMULADA)/gim,
+  );
+  if (headerMatches && headerMatches.length >= 2) {
+    return "Texto contiene múltiples encabezados de factura (posible factura duplicada)";
+  }
+
+  const totalMatches = text.match(
+    /^\s*TOTAL(?:\s+(?:FACTURA|A\s+PAGAR|GENERAL))?\s*[:=]?\s*(?:USD|EUR|COP|\$)?\s*-?[\d.,]+/gim,
+  );
+  if (totalMatches && totalMatches.length >= 2) {
+    return "Texto contiene múltiples totales de factura (posible factura duplicada)";
+  }
+
+  return null;
+}
+
+function toCoreInvoice(ext: ExtractedInvoice): Invoice {
+  return {
+    invoiceNumber: ext.number ?? "SIN_NUMERO",
+    date: ext.date ?? "",
+    currency: ext.currency ?? "",
+    supplierName: ext.supplier.name,
+    supplierTaxId: ext.supplier.taxId ?? null,
+    buyerName: ext.buyer.name,
+    buyerTaxId: ext.buyer.taxId ?? null,
+    lines: ext.lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      valueUsd: l.valueUsd,
+      hsDeclared: l.hsDeclared ?? null,
+    })),
+    totalUsd: ext.totalUsd ?? 0,
+  };
+}
+
+/** Ejecuta el pre-vuelo completo: extracción IA → validación/reglas de código → ISD → rutas → expediente. */
+export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<AnalyzeResult> {
+  const startedAt = Date.now();
+  const model = deps.model ?? DEFAULT_AI_MODEL;
+  const exemption = input.exemption ?? false;
+  const asOf = buildPricesAsOf(deps.prices);
+  const disclaimers = buildDisclaimers(exemption, deps.prices);
+
+  const extractRes = await extractInvoice(deps.ai, input.text, { model });
+  if (!extractRes.ok) {
+    const reason = `${extractRes.reason}: ${extractRes.detail}`;
+    return {
+      status: "EXTRACTION_FAILED",
+      reason,
+      extraction: null,
+      issues: [],
+      lines: [],
+      isd: null,
+      routes: [],
+      expediente: null,
+      blockedReasons: [reason],
+      latencyMs: {
+        extract: extractRes.latencyMs,
+        total: Date.now() - startedAt,
+      },
+      ...(extractRes.usage ? { usage: extractRes.usage } : {}),
+      model,
+      asOf,
+      disclaimers,
+    };
+  }
+
+  const extraction = extractRes.invoice;
+  const invoice = toCoreInvoice(extraction);
+  const validation = checkInvoice(invoice);
+  const issues: AnalyzeIssue[] = [...validation.issues];
+
+  if (extraction.totalUsd === undefined) {
+    issues.push({
+      code: "TOTAL_MISMATCH",
+      severity: "BLOCK",
+      message: "La factura no declara totalUsd",
+    });
+  }
+
+  const duplicateReason = detectDuplicateInvoice(input.text);
+  if (duplicateReason) {
+    issues.push({
+      code: "DUPLICATE_INVOICE",
+      severity: "BLOCK",
+      message: duplicateReason,
+    });
+  }
+
+  const usages: Array<AiUsage | undefined> = [extractRes.usage];
+
+  const lineOutputs = await mapWithConcurrency(
+    invoice.lines,
+    LINE_CONCURRENCY,
+    async (line, idx): Promise<{ analyzed: AnalyzedLine; usage?: AiUsage[] }> => {
+      const lineUsages: Array<AiUsage | undefined> = [];
+
+      if (line.hsDeclared && line.hsDeclared.trim() !== "") {
+        const normalized = normalizeCoreHs(line.hsDeclared);
+        if (normalized && !normalized.startsWith("27")) {
+          const verified = await verifyHs(deps.ai, line.description, normalized, { model });
+          lineUsages.push(verified.usage);
+
+          if (verified.ok && verified.compatible === false) {
+            return {
+              analyzed: {
+                ...resolveLine(line, {
+                  index: idx,
+                  hsSource: "DECLARED",
+                  hsCode: line.hsDeclared,
+                  conflict: true,
+                  conflictReason: verified.reason,
+                }),
+                hsVerified: false,
+              },
+              usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+            };
+          }
+
+          return {
+            analyzed: {
+              ...resolveLine(line, {
+                index: idx,
+                hsSource: "DECLARED",
+                hsCode: line.hsDeclared,
+              }),
+              hsVerified: verified.ok ? true : false,
+            },
+            usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+          };
+        }
+
+        return {
+          analyzed: resolveLine(line, {
+            index: idx,
+            hsSource: "DECLARED",
+            hsCode: line.hsDeclared,
+          }),
+          usage: [],
+        };
+      }
+
+      const proposed = await proposeHs(deps.ai, line.description, { model });
+      lineUsages.push(proposed.usage);
+      const proposals = proposed.ok ? proposed.proposals : [];
+
+      const rawConfirmation = input.confirmations?.[idx];
+      const confirmedHs = normalizeCoreHs(rawConfirmation);
+
+      if (confirmedHs) {
+        if (!confirmedHs.startsWith("27")) {
+          const verified = await verifyHs(deps.ai, line.description, confirmedHs, { model });
+          lineUsages.push(verified.usage);
+
+          if (verified.ok && verified.compatible === false) {
+            return {
+              analyzed: {
+                ...resolveLine(line, {
+                  index: idx,
+                  hsSource: "PROPOSED_CONFIRMED",
+                  hsCode: confirmedHs,
+                  conflict: true,
+                  conflictReason: verified.reason,
+                }),
+                proposals,
+                hsVerified: false,
+              },
+              usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+            };
+          }
+
+          return {
+            analyzed: {
+              ...resolveLine(line, {
+                index: idx,
+                hsSource: "PROPOSED_CONFIRMED",
+                hsCode: confirmedHs,
+              }),
+              proposals,
+              hsVerified: verified.ok ? true : false,
+            },
+            usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+          };
+        }
+
+        return {
+          analyzed: {
+            ...resolveLine(line, {
+              index: idx,
+              hsSource: "PROPOSED_CONFIRMED",
+              hsCode: confirmedHs,
+            }),
+            proposals,
+          },
+          usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+        };
+      }
+
+      if (proposals.length > 0) {
+        return {
+          analyzed: {
+            ...resolveLine(line, {
+              index: idx,
+              hsSource: "PROPOSED",
+              hsCode: proposals[0].hs,
+            }),
+            proposals,
+          },
+          usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+        };
+      }
+
+      return {
+        analyzed: {
+          ...resolveLine(line, {
+            index: idx,
+            hsSource: "NONE",
+            hsCode: null,
+          }),
+          proposals: [],
+        },
+        usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+      };
+    },
+  );
+
+  const lines: AnalyzedLine[] = [];
+  for (const out of lineOutputs) {
+    lines.push(out.analyzed);
+    if (out.usage) usages.push(...out.usage);
+    if (out.analyzed.status === "CONFLICTO") {
+      issues.push({
+        code: "HS_CONFLICT",
+        severity: "BLOCK",
+        message: `Línea ${out.analyzed.index + 1}: ${out.analyzed.reason ?? "conflicto entre descripción y subpartida"}`,
+        lineIndex: out.analyzed.index,
+      });
+    }
+  }
+
+  const blockIssues = issues.filter((i) => i.severity === "BLOCK");
+  const hasBlockingIssues = blockIssues.length > 0;
+
+  let isd = computeIsd(lines, { exemption });
+  if (hasBlockingIssues) {
+    isd = {
+      ...isd,
+      totalIsdUsd: null,
+      blockedReasons: dedupe([...blockIssues.map((b) => b.message), ...isd.blockedReasons]),
+    };
+  }
+
+  const currencyIsUsd = invoice.currency.trim().toUpperCase() === "USD";
+  let routes: ComparedRouteQuote[] = [];
+  if (currencyIsUsd && invoice.totalUsd >= 0) {
+    const beloInput =
+      deps.prices.belo && deps.prices.trm
+        ? {
+            bidUsdtColt: deps.prices.belo.bidUsdtColt,
+            refRateCopPerUsd: deps.prices.trm.valor,
+            refRateLabel: `TRM vigente ${deps.prices.trm.desde}→${deps.prices.trm.hasta} (Superfinanciera)`,
+            asOf: new Date(deps.prices.belo.asOf).toISOString(),
+          }
+        : undefined;
+
+    routes = compareRoutes(invoice.totalUsd, isd.totalIsdUsd, {
+      corresponsalUsd: input.corresponsalUsd,
+      belo: beloInput,
+    });
+
+    if (deps.prices.belo?.stale) {
+      routes = routes.map((r) =>
+        r.id === "belo" && !r.unavailable
+          ? { ...r, notes: [...r.notes, "aviso: precio Belo en caché (stale ≤5 min)"] }
+          : r,
+      );
+    }
+  }
+
+  const priceAsOf =
+    deps.prices.belo && deps.prices.trm ? new Date(deps.prices.belo.asOf).toISOString() : null;
+
+  const expediente = buildExpediente({
+    invoice,
+    isd,
+    routeId: input.routeId ?? null,
+    motivo: input.motivo ?? null,
+    daiNumber: input.daiNumber ?? null,
+    cambioDeclarationAcknowledged: input.cambioDeclarationAcknowledged ?? false,
+    priceAsOf,
+  });
+
+  const hasConflictLine = lines.some((l) => l.status === "CONFLICTO");
+  const status: AnalyzeStatus =
+    hasBlockingIssues || hasConflictLine
+      ? "BLOCKED"
+      : isd.totalIsdUsd === null
+        ? "NEEDS_INPUT"
+        : "READY";
+
+  const blockedReasons = dedupe([...blockIssues.map((b) => b.message), ...isd.blockedReasons]);
+  const totalUsage = accumulateUsage(usages);
+
+  return {
+    status,
+    extraction,
+    issues,
+    lines,
+    isd,
+    routes,
+    expediente,
+    blockedReasons,
+    latencyMs: {
+      extract: extractRes.latencyMs,
+      total: Date.now() - startedAt,
+    },
+    ...(totalUsage ? { usage: totalUsage } : {}),
+    model,
+    asOf,
+    disclaimers,
+  };
+}
