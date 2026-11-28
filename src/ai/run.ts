@@ -1,6 +1,7 @@
 import type { ZodType, ZodTypeDef } from "zod";
 
-export const DEFAULT_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast" as const;
+// Spike 27-nov-2026 (3 casos, Worker desplegado): mistral-small 5,0–7,5 s y 3/3 JSON válido; llama-3.3-70b 6–15 s; gpt-oss-120b 13 s; gpt-oss-20b 24 s (2 intentos); glm-4.7-flash, qwen3.8-27b y gemma-4-26b: timeout 20 s.
+export const DEFAULT_AI_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct" as const;
 
 export const ALLOWED_AI_MODELS = [
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
