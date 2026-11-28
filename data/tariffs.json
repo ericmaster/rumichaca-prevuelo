@@ -1,0 +1,30 @@
+{
+  "asOf": "2026-11-01",
+  "wirePichincha": {
+    "label": "Wire Banco Pichincha",
+    "source": "Banco Pichincha tarifario web nov-2026 (tarifa final con IVA): https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf",
+    "asOf": "2026-11-01",
+    "timeNote": "estimado: 1–3 días hábiles (sin dato público garantizado)",
+    "brackets": [
+      { "maxUsd": 1000, "feeUsd": 56.97 },
+      { "maxUsd": 5000, "feeUsd": 76.31 },
+      { "maxUsd": 10000, "feeUsd": 97.96 },
+      { "maxUsd": null, "feeUsd": 115.0 }
+    ]
+  },
+  "fintechSim": {
+    "label": "Fintech internacional (SIMULADA)",
+    "fixedUsd": 6,
+    "pct": 1.0,
+    "simulated": true,
+    "source": "Tarifa SIMULADA ilustrativa (USD 6 + 1,0%)",
+    "timeNote": "sin dato público (ruta simulada)"
+  },
+  "isd": {
+    "generalRatePct": 5,
+    "exemptionUsd": 1446,
+    "exemptionBasis": "3 SBU por quincena (NO VERIFICADO)",
+    "source": "SRI: tarifa general ISD 2026 5% y exención quincenal 3 SBU ($1.446)",
+    "asOf": "2026-10-05"
+  }
+}
