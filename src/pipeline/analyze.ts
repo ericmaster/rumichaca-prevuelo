@@ -64,6 +64,21 @@ export interface AnalyzeInput {
   routeId?: RouteId | null;
 }
 
+export interface AnalyzeExtractedOptions {
+  sourceText?: string;
+  userEdited?: boolean;
+  extractLatencyMs?: number;
+  extractUsage?: AiUsage;
+  startedAt?: number;
+  exemption?: boolean;
+  corresponsalUsd?: number;
+  confirmations?: Record<string | number, string>;
+  motivo?: MotivoEnvio | null;
+  daiNumber?: string | null;
+  cambioDeclarationAcknowledged?: boolean;
+  routeId?: RouteId | null;
+}
+
 export type AnalyzeStatus = "READY" | "NEEDS_INPUT" | "BLOCKED" | "EXTRACTION_FAILED";
 
 export type AnalyzeIssue =
@@ -253,15 +268,22 @@ function toCoreInvoice(ext: ExtractedInvoice): Invoice {
   };
 }
 
-/** Ejecuta el pre-vuelo completo: extracción IA → validación/reglas de código → ISD → rutas → expediente. */
-export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<AnalyzeResult> {
-  const startedAt = Date.now();
+/** Ejecuta reglas deterministas, propuestas/verificación HS, ISD, rutas y expediente sobre una extracción ya estructurada. */
+export async function analyzeExtracted(
+  deps: AnalyzeDeps,
+  extraction: ExtractedInvoice,
+  opts: AnalyzeExtractedOptions = {},
+): Promise<AnalyzeResult> {
+  const startedAt = opts.startedAt ?? Date.now();
+  const extractLatencyMs = opts.extractLatencyMs ?? 0;
   const model = deps.model ?? DEFAULT_AI_MODEL;
-  const exemption = input.exemption ?? false;
+  const exemption = opts.exemption ?? false;
   const asOf = buildPricesAsOf(deps.prices);
   const disclaimers = buildDisclaimers(exemption, deps.prices);
+  const sourceText = opts.sourceText;
+  const checkAgainstText = Boolean(sourceText && !opts.userEdited);
 
-  if (hasPromptDelimiters(input.text)) {
+  if (sourceText && hasPromptDelimiters(sourceText)) {
     const msg = "El texto contiene delimitadores reservados (<<< / >>>) no permitidos";
     return {
       status: "BLOCKED",
@@ -273,38 +295,13 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
       routes: [],
       expediente: null,
       blockedReasons: [msg],
-      latencyMs: { extract: 0, total: Date.now() - startedAt },
+      latencyMs: { extract: extractLatencyMs, total: Date.now() - startedAt },
       model,
       asOf,
       disclaimers,
     };
   }
 
-  const extractRes = await extractInvoice(deps.ai, input.text, { model });
-  if (!extractRes.ok) {
-    const reason = genericExtractError(extractRes.reason);
-    return {
-      status: "EXTRACTION_FAILED",
-      reason,
-      extraction: null,
-      issues: [],
-      lines: [],
-      isd: null,
-      routes: [],
-      expediente: null,
-      blockedReasons: [reason],
-      latencyMs: {
-        extract: extractRes.latencyMs,
-        total: Date.now() - startedAt,
-      },
-      ...(extractRes.usage ? { usage: extractRes.usage } : {}),
-      model,
-      asOf,
-      disclaimers,
-    };
-  }
-
-  const extraction = extractRes.invoice;
   const invoice = toCoreInvoice(extraction);
   const validation = checkInvoice(invoice);
   const issues: AnalyzeIssue[] = [...validation.issues];
@@ -315,7 +312,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
       severity: "BLOCK",
       message: "La factura no declara totalUsd",
     });
-  } else if (!amountAppearsInText(input.text, extraction.totalUsd)) {
+  } else if (checkAgainstText && sourceText && !amountAppearsInText(sourceText, extraction.totalUsd)) {
     issues.push({
       code: "AMOUNT_NOT_IN_TEXT",
       severity: "BLOCK",
@@ -323,7 +320,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     });
   }
 
-  if (extraction.currency && !currencyAppearsInText(input.text, extraction.currency)) {
+  if (checkAgainstText && sourceText && extraction.currency && !currencyAppearsInText(sourceText, extraction.currency)) {
     issues.push({
       code: "CURRENCY_NOT_IN_TEXT",
       severity: "BLOCK",
@@ -331,18 +328,20 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     });
   }
 
-  invoice.lines.forEach((line, idx) => {
-    if (!amountAppearsInText(input.text, line.valueUsd)) {
-      issues.push({
-        code: "AMOUNT_NOT_IN_TEXT",
-        severity: "BLOCK",
-        message: `Línea ${idx + 1}: el valor (${line.valueUsd}) no aparece en el texto de la factura`,
-        lineIndex: idx,
-      });
-    }
-  });
+  if (checkAgainstText && sourceText) {
+    invoice.lines.forEach((line, idx) => {
+      if (!amountAppearsInText(sourceText, line.valueUsd)) {
+        issues.push({
+          code: "AMOUNT_NOT_IN_TEXT",
+          severity: "BLOCK",
+          message: `Línea ${idx + 1}: el valor (${line.valueUsd}) no aparece en el texto de la factura`,
+          lineIndex: idx,
+        });
+      }
+    });
+  }
 
-  const duplicateReason = detectDuplicateInvoice(input.text);
+  const duplicateReason = sourceText ? detectDuplicateInvoice(sourceText) : null;
   if (duplicateReason) {
     issues.push({
       code: "DUPLICATE_INVOICE",
@@ -367,10 +366,10 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     const expediente = buildExpediente({
       invoice,
       isd: isdBlocked,
-      routeId: input.routeId ?? null,
-      motivo: input.motivo ?? null,
-      daiNumber: input.daiNumber ?? null,
-      cambioDeclarationAcknowledged: input.cambioDeclarationAcknowledged ?? false,
+      routeId: opts.routeId ?? null,
+      motivo: opts.motivo ?? null,
+      daiNumber: opts.daiNumber ?? null,
+      cambioDeclarationAcknowledged: opts.cambioDeclarationAcknowledged ?? false,
       priceAsOf:
         deps.prices.belo && deps.prices.trm ? new Date(deps.prices.belo.asOf).toISOString() : null,
       extraIssues,
@@ -385,17 +384,17 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
       expediente,
       blockedReasons,
       latencyMs: {
-        extract: extractRes.latencyMs,
+        extract: extractLatencyMs,
         total: Date.now() - startedAt,
       },
-      ...(extractRes.usage ? { usage: extractRes.usage } : {}),
+      ...(opts.extractUsage ? { usage: opts.extractUsage } : {}),
       model,
       asOf,
       disclaimers,
     };
   }
 
-  const usages: Array<AiUsage | undefined> = [extractRes.usage];
+  const usages: Array<AiUsage | undefined> = [opts.extractUsage];
 
   const lineOutputs = await mapWithConcurrency(
     invoice.lines,
@@ -406,7 +405,12 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
 
       if (line.hsDeclared && line.hsDeclared.trim() !== "") {
         const normalized = normalizeCoreHs(line.hsDeclared);
-        if (normalized && !hsAppearsInInvoiceLine(input.text, line.description, line.hsDeclared)) {
+        if (
+          checkAgainstText &&
+          sourceText &&
+          normalized &&
+          !hsAppearsInInvoiceLine(sourceText, line.description, line.hsDeclared)
+        ) {
           return {
             analyzed: {
               ...resolveLine(line, {
@@ -492,7 +496,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
       lineUsages.push(proposed.usage);
       const proposals = proposed.ok ? proposed.proposals : [];
 
-      const rawConfirmation = input.confirmations?.[lKey] ?? input.confirmations?.[idx];
+      const rawConfirmation = opts.confirmations?.[lKey] ?? opts.confirmations?.[idx];
       const confirmedHs = normalizeCoreHs(rawConfirmation);
 
       if (confirmedHs) {
@@ -639,7 +643,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
         : undefined;
 
     routes = compareRoutes(invoice.totalUsd, isd.totalIsdUsd, {
-      corresponsalUsd: input.corresponsalUsd,
+      corresponsalUsd: opts.corresponsalUsd,
       belo: beloInput,
     });
 
@@ -659,10 +663,10 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
   const expediente = buildExpediente({
     invoice,
     isd,
-    routeId: input.routeId ?? null,
-    motivo: input.motivo ?? null,
-    daiNumber: input.daiNumber ?? null,
-    cambioDeclarationAcknowledged: input.cambioDeclarationAcknowledged ?? false,
+    routeId: opts.routeId ?? null,
+    motivo: opts.motivo ?? null,
+    daiNumber: opts.daiNumber ?? null,
+    cambioDeclarationAcknowledged: opts.cambioDeclarationAcknowledged ?? false,
     priceAsOf,
     extraIssues,
   });
@@ -691,7 +695,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     expediente,
     blockedReasons,
     latencyMs: {
-      extract: extractRes.latencyMs,
+      extract: extractLatencyMs,
       total: Date.now() - startedAt,
     },
     ...(totalUsage ? { usage: totalUsage } : {}),
@@ -699,4 +703,71 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     asOf,
     disclaimers,
   };
+}
+
+/** Ejecuta el pre-vuelo completo: extracción IA → validación/reglas de código → ISD → rutas → expediente. */
+export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<AnalyzeResult> {
+  const startedAt = Date.now();
+  const model = deps.model ?? DEFAULT_AI_MODEL;
+  const exemption = input.exemption ?? false;
+  const asOf = buildPricesAsOf(deps.prices);
+  const disclaimers = buildDisclaimers(exemption, deps.prices);
+
+  if (hasPromptDelimiters(input.text)) {
+    const msg = "El texto contiene delimitadores reservados (<<< / >>>) no permitidos";
+    return {
+      status: "BLOCKED",
+      reason: msg,
+      extraction: null,
+      issues: [{ code: "PROMPT_DELIMITER", severity: "BLOCK", message: msg }],
+      lines: [],
+      isd: null,
+      routes: [],
+      expediente: null,
+      blockedReasons: [msg],
+      latencyMs: { extract: 0, total: Date.now() - startedAt },
+      model,
+      asOf,
+      disclaimers,
+    };
+  }
+
+  const extractRes = await extractInvoice(deps.ai, input.text, { model });
+  if (!extractRes.ok) {
+    const reason = genericExtractError(extractRes.reason);
+    return {
+      status: "EXTRACTION_FAILED",
+      reason,
+      extraction: null,
+      issues: [],
+      lines: [],
+      isd: null,
+      routes: [],
+      expediente: null,
+      blockedReasons: [reason],
+      latencyMs: {
+        extract: extractRes.latencyMs,
+        total: Date.now() - startedAt,
+      },
+      ...(extractRes.usage ? { usage: extractRes.usage } : {}),
+      model,
+      asOf,
+      disclaimers,
+    };
+  }
+
+  return analyzeExtracted(deps, extractRes.invoice, {
+    sourceText: input.text,
+    userEdited: false,
+    extractLatencyMs: extractRes.latencyMs,
+    extractUsage: extractRes.usage,
+    startedAt,
+    exemption: input.exemption,
+    corresponsalUsd: input.corresponsalUsd,
+    confirmations: input.confirmations,
+    motivo: input.motivo,
+    daiNumber: input.daiNumber,
+    cambioDeclarationAcknowledged: input.cambioDeclarationAcknowledged,
+    routeId: input.routeId,
+  });
 }

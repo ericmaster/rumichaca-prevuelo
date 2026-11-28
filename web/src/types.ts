@@ -2,6 +2,44 @@ export type AnalyzeStatus = "READY" | "NEEDS_INPUT" | "BLOCKED" | "EXTRACTION_FA
 export type LineStatus = "LISTADA" | "NO_LISTADA" | "PROPUESTA" | "SIN_FUENTE" | "CONFLICTO";
 export type RouteId = "wire" | "fintech" | "belo";
 export type MotivoEnvio = "importacion" | "anticipo" | "otro";
+export type StepNumber = 1 | 2 | 3 | 4;
+
+export interface ExtractedInvoiceLine {
+  description: string;
+  quantity?: number;
+  valueUsd: number;
+  hsDeclared?: string;
+}
+
+export interface ExtractedInvoice {
+  number?: string;
+  date?: string;
+  currency?: string;
+  supplier: { name: string; taxId?: string };
+  buyer: { name: string; taxId?: string };
+  lines: ExtractedInvoiceLine[];
+  totalUsd?: number;
+}
+
+export type ExtractResponse =
+  | {
+      ok: true;
+      method: "pdf-text" | "vision";
+      sourceText?: string;
+      invoice: ExtractedInvoice;
+      latencyMs: number;
+    }
+  | {
+      ok: false;
+      status: "EXTRACTION_FAILED";
+      reason: string;
+      latencyMs?: number;
+    };
+
+export type PreviewDoc =
+  | { kind: "pdf"; url: string; fileName: string; sizeBytes: number }
+  | { kind: "image"; url: string; fileName: string; sizeBytes: number }
+  | { kind: "generated"; label: string };
 
 export interface DemoCaseItem {
   id: string;

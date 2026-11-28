@@ -11,12 +11,27 @@ export const ALLOWED_AI_MODELS = [
   "@cf/qwen/qwen3.8-27b",
   "@cf/google/gemma-4-26b-a4b-it",
   "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "@cf/meta/llama-4-scout-17b-16e-instruct",
+  "@cf/google/gemma-3-12b-it",
 ] as const;
 
 export type AllowedAiModel = (typeof ALLOWED_AI_MODELS)[number];
 
+export interface MarkdownDocument {
+  name: string;
+  blob: Blob;
+}
+
+export type MarkdownConversionItem =
+  | { format: "markdown" | "text"; data: string; name?: string }
+  | { format: "error"; error: string; name?: string };
+
 export interface AiBinding {
   run(model: string, input: unknown): Promise<unknown>;
+  toMarkdown?(
+    files: MarkdownDocument[] | MarkdownDocument,
+    options?: unknown,
+  ): Promise<MarkdownConversionItem[] | MarkdownConversionItem>;
 }
 
 export interface AiUsage {
@@ -44,14 +59,21 @@ export type RunJsonResult<T> =
       usage?: AiUsage;
     };
 
+export type MultimodalPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
+export type UserMessageContent = string | MultimodalPart[];
+
 export interface RunJsonOptions<T> {
   model: string;
   system: string;
-  user: string;
+  user: UserMessageContent;
   schema: ZodType<T, ZodTypeDef, unknown>;
   jsonSchema: Record<string, unknown>;
   retries?: number;
   timeoutMs?: number;
+  omitResponseFormat?: boolean;
 }
 
 class TimeoutError extends Error {
@@ -197,7 +219,7 @@ export async function runJson<T>(ai: AiBinding, opts: RunJsonOptions<T>): Promis
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     attempts = attempt;
-    const messages = [
+    const messages: Array<{ role: string; content: UserMessageContent }> = [
       { role: "system", content: opts.system },
       { role: "user", content: opts.user },
     ];
@@ -214,10 +236,14 @@ export async function runJson<T>(ai: AiBinding, opts: RunJsonOptions<T>): Promis
       rawResult = await withTimeout(
         ai.run(opts.model, {
           messages,
-          response_format: {
-            type: "json_schema",
-            json_schema: opts.jsonSchema,
-          },
+          ...(opts.omitResponseFormat
+            ? {}
+            : {
+                response_format: {
+                  type: "json_schema",
+                  json_schema: opts.jsonSchema,
+                },
+              }),
           temperature: 0,
           max_tokens: 1500,
         }),

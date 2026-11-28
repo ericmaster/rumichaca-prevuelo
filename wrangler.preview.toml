@@ -1,0 +1,22 @@
+# Preview de la rama ui-v2: worker y D1 separados de prod.
+name = "rumichaca-ui-v2"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rumichaca-ui-v2"
+database_id = "6806d7a8-ccef-45d2-a4e8-cb5b01c99092"
+
+[assets]
+directory = "./web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health", "/deck"]

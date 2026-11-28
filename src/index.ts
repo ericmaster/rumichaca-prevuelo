@@ -1,14 +1,19 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { getBelo, getTrm, type BeloPair, type Stamped, type TrmData } from "./adapters/prices";
-import { extractInvoice } from "./ai/extract";
+import {
+  DEFAULT_VISION_MODEL,
+  extractInvoice,
+  extractInvoiceFromImage,
+  extractTextWithToMarkdown,
+} from "./ai/extract";
 import { ALLOWED_AI_MODELS, DEFAULT_AI_MODEL, type AiBinding, type AllowedAiModel } from "./ai/run";
 import { SPIKE_CASES, type SpikeCaseId } from "./ai/spike-cases";
 import { ARENA_CASES, getArenaCase } from "./arena/cases";
 import { computeArenaSetHash, runArenaCase } from "./arena/run";
 import { BLIND_CASE_COUNT, BLIND_ROOT_HASH } from "./blind/hash";
 import { DEMO_CASES, getDemoCase } from "./fixtures/cases";
-import { analyze, type AnalyzePrices } from "./pipeline/analyze";
+import { analyze, analyzeExtracted, type AnalyzePrices } from "./pipeline/analyze";
 import {
   canonicalJson,
   computePercentiles,
@@ -84,6 +89,7 @@ function createIpRateLimiter(limit: number, windowMs: number, maxKeys = 1000) {
 }
 
 const spikeLimiter = createIpRateLimiter(SPIKE_RATE_LIMIT, RATE_WINDOW_MS);
+const extractLimiter = createIpRateLimiter(ANALYZE_RATE_LIMIT, RATE_WINDOW_MS);
 const analyzeLimiter = createIpRateLimiter(ANALYZE_RATE_LIMIT, RATE_WINDOW_MS);
 const arenaLimiter = createIpRateLimiter(ARENA_RATE_LIMIT, RATE_WINDOW_MS);
 const decideLimiter = createIpRateLimiter(DECIDE_RATE_LIMIT, RATE_WINDOW_MS);
@@ -93,6 +99,10 @@ const readLimiter = createIpRateLimiter(READ_RATE_LIMIT, RATE_WINDOW_MS);
 
 export function resetSpikeRateLimit(): void {
   spikeLimiter.reset();
+}
+
+export function resetExtractRateLimit(): void {
+  extractLimiter.reset();
 }
 
 export function resetAnalyzeRateLimit(): void {
@@ -130,7 +140,18 @@ app.use("*", async (c, next) => {
 app.use("/api/*", async (c, next) => {
   if (c.req.method === "POST") {
     const ct = (c.req.header("content-type") ?? "").toLowerCase();
-    if (!ct.includes("application/json")) {
+    if (c.req.path === "/api/extract") {
+      if (!ct.includes("multipart/form-data")) {
+        return c.json(
+          {
+            ok: false,
+            status: "EXTRACTION_FAILED",
+            reason: "Content-Type debe ser multipart/form-data",
+          },
+          415,
+        );
+      }
+    } else if (!ct.includes("application/json")) {
       return c.json({ ok: false, error: "Content-Type debe ser application/json" }, 415);
     }
   }
@@ -223,10 +244,53 @@ const REAL_VS_SIMULATED = [
   },
 ] as const;
 
+const MAX_EXTRACT_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXTRACT_MIMES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+
+const optShortStr = z.preprocess((val) => {
+  if (val === null || val === undefined) return undefined;
+  if (typeof val === "string") {
+    const t = val.trim();
+    return t.length === 0 ? undefined : t;
+  }
+  return val;
+}, z.string().trim().min(1).max(200).optional());
+
+const StructuredInvoiceLineSchema = z
+  .object({
+    description: z.string().trim().min(1).max(200),
+    quantity: z.number().finite().nonnegative().optional(),
+    valueUsd: z.number().finite().nonnegative(),
+    hsDeclared: optShortStr,
+  })
+  .strip();
+
+const StructuredPartySchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    taxId: optShortStr,
+  })
+  .strip();
+
+const StructuredInvoiceSchema = z
+  .object({
+    number: optShortStr,
+    date: optShortStr,
+    currency: optShortStr,
+    supplier: StructuredPartySchema,
+    buyer: StructuredPartySchema,
+    lines: z.array(StructuredInvoiceLineSchema).min(1).max(50),
+    totalUsd: z.number().finite().nonnegative().optional(),
+  })
+  .strip();
+
 const AnalyzeBodySchema = z
   .object({
     caseId: z.string().trim().min(1).max(64).optional(),
     text: z.string().max(8000, "text excede el máximo de 8000 caracteres").optional(),
+    invoice: StructuredInvoiceSchema.optional(),
+    sourceText: z.string().max(12000, "sourceText excede el máximo permitido").optional(),
+    userEdited: z.boolean().optional(),
     exemption: z.boolean().optional(),
     corresponsalUsd: z.number().finite().nonnegative().optional(),
     confirmations: z
@@ -364,6 +428,193 @@ app.get("/api/cases", (c) =>
   c.json(DEMO_CASES.map((item) => ({ id: item.id, title: item.name, text: item.text }))),
 );
 
+function mapExtractFailReason(reason: string): string {
+  if (reason === "AI_ERROR") return "No se pudo leer la factura: error o timeout del modelo de IA.";
+  if (reason === "NOT_JSON") return "No se pudo leer la factura: la IA no devolvió datos estructurados válidos.";
+  return "No se pudo leer la factura: campos incompletos o documento ilegible.";
+}
+
+app.post("/api/extract", async (c) => {
+  if (!extractLimiter.check(getClientIp(c))) {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "Límite de tasa excedido (máx 30 req/min)",
+      },
+      429,
+    );
+  }
+
+  const contentLengthHeader = c.req.header("content-length");
+  if (contentLengthHeader) {
+    const declaredLen = Number(contentLengthHeader);
+    if (Number.isFinite(declaredLen) && declaredLen > MAX_EXTRACT_BYTES + 512 * 1024) {
+      return c.json(
+        {
+          ok: false,
+          status: "EXTRACTION_FAILED",
+          reason: "El archivo supera el límite máximo de 5 MB.",
+        },
+        413,
+      );
+    }
+  }
+
+  let formData: FormData;
+  try {
+    formData = await c.req.formData();
+  } catch {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "Solicitud multipart inválida.",
+      },
+      400,
+    );
+  }
+
+  const fileEntry = formData.get("file");
+  if (!fileEntry || typeof fileEntry === "string") {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "Adjunta un archivo PDF, JPG o PNG en el campo 'file'.",
+      },
+      400,
+    );
+  }
+
+  const fileBlob = fileEntry as File;
+  const fileName = typeof fileBlob.name === "string" && fileBlob.name.trim() ? fileBlob.name.trim() : "factura";
+  const lowerName = fileName.toLowerCase();
+  let mimeType = (fileBlob.type ?? "").toLowerCase().split(";")[0].trim();
+  if (!mimeType) {
+    if (lowerName.endsWith(".pdf")) mimeType = "application/pdf";
+    else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) mimeType = "image/jpeg";
+    else if (lowerName.endsWith(".png")) mimeType = "image/png";
+  }
+
+  if (!ALLOWED_EXTRACT_MIMES.has(mimeType)) {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "Formato no permitido. Sube un archivo PDF, JPG o PNG.",
+      },
+      415,
+    );
+  }
+
+  if (fileBlob.size === 0) {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "El archivo está vacío.",
+      },
+      400,
+    );
+  }
+
+  if (fileBlob.size > MAX_EXTRACT_BYTES) {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "El archivo supera el límite máximo de 5 MB.",
+      },
+      413,
+    );
+  }
+
+  const ai = c.env?.AI;
+  if (!ai) {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "Binding AI no configurado.",
+      },
+      500,
+    );
+  }
+
+  const modelParam = formData.get("model");
+  const requestedModel = typeof modelParam === "string" && modelParam.trim() ? modelParam.trim() : undefined;
+  if (requestedModel && !isAllowedModel(requestedModel)) {
+    return c.json(
+      {
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: "Modelo no permitido.",
+      },
+      400,
+    );
+  }
+
+  const startedAt = Date.now();
+
+  if (mimeType === "application/pdf") {
+    const mdRes = await extractTextWithToMarkdown(ai, fileName, fileBlob);
+    if (!mdRes.ok) {
+      return c.json({
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: mdRes.reason,
+        latencyMs: Date.now() - startedAt,
+      });
+    }
+
+    const extractRes = await extractInvoice(ai, mdRes.text, {
+      model: requestedModel ?? DEFAULT_AI_MODEL,
+    });
+    const latencyMs = Date.now() - startedAt;
+    if (!extractRes.ok) {
+      return c.json({
+        ok: false,
+        status: "EXTRACTION_FAILED",
+        reason: mapExtractFailReason(extractRes.reason),
+        latencyMs,
+      });
+    }
+
+    return c.json({
+      ok: true,
+      method: "pdf-text",
+      sourceText: mdRes.text,
+      invoice: extractRes.invoice,
+      latencyMs,
+    });
+  }
+
+  const bytes = await fileBlob.arrayBuffer();
+  const visionRes = await extractInvoiceFromImage(
+    ai,
+    bytes,
+    mimeType as "image/jpeg" | "image/png",
+    { model: requestedModel ?? DEFAULT_VISION_MODEL },
+  );
+  const latencyMs = Date.now() - startedAt;
+  if (!visionRes.ok) {
+    return c.json({
+      ok: false,
+      status: "EXTRACTION_FAILED",
+      reason: mapExtractFailReason(visionRes.reason),
+      latencyMs,
+    });
+  }
+
+  return c.json({
+    ok: true,
+    method: "vision",
+    invoice: visionRes.invoice,
+    latencyMs,
+  });
+});
+
 app.post("/api/analyze", async (c) => {
   const demoQuery = c.req.query("demo") === "1";
 
@@ -403,8 +654,9 @@ app.post("/api/analyze", async (c) => {
     text = demoCase.text;
   }
 
-  if (text.length === 0) {
-    return c.json({ ok: false, error: "Se requiere caseId o text no vacío" }, 400);
+  const hasStructured = Boolean(body.invoice && !body.caseId);
+  if (!hasStructured && text.length === 0) {
+    return c.json({ ok: false, error: "Se requiere caseId, text o invoice" }, 400);
   }
 
   const ai = c.env?.AI;
@@ -418,32 +670,61 @@ app.post("/api/analyze", async (c) => {
 
   try {
     const inputHash = await sha256Hex(
-      canonicalJson({
-        text,
-        exemption: Boolean(body.exemption),
-        confirmations: confirmations ?? null,
-        motivo: body.motivo ?? null,
-        corresponsalUsd: body.corresponsalUsd ?? 0,
-      }),
+      canonicalJson(
+        hasStructured && body.invoice
+          ? {
+              invoice: body.invoice,
+              sourceText: body.sourceText ?? null,
+              userEdited: Boolean(body.userEdited),
+              exemption: Boolean(body.exemption),
+              confirmations: confirmations ?? null,
+              motivo: body.motivo ?? null,
+              corresponsalUsd: body.corresponsalUsd ?? 0,
+            }
+          : {
+              text,
+              exemption: Boolean(body.exemption),
+              confirmations: confirmations ?? null,
+              motivo: body.motivo ?? null,
+              corresponsalUsd: body.corresponsalUsd ?? 0,
+            },
+      ),
     );
     const [belo, trm] = await Promise.all([
       getBelo(Date.now(), c.env?.DB),
       getTrm(Date.now(), c.env?.DB),
     ]);
     const prices = toAnalyzePrices(belo, trm);
-    const result = await analyze(
-      { ai, model: body.model ?? DEFAULT_AI_MODEL, prices },
-      {
-        text,
-        exemption: body.exemption,
-        corresponsalUsd: body.corresponsalUsd,
-        confirmations,
-        motivo: body.motivo,
-        daiNumber: body.daiNumber,
-        cambioDeclarationAcknowledged: body.cambioDeclarationAcknowledged,
-        routeId: body.routeId,
-      },
-    );
+    const result =
+      hasStructured && body.invoice
+        ? await analyzeExtracted(
+            { ai, model: body.model ?? DEFAULT_AI_MODEL, prices },
+            body.invoice,
+            {
+              sourceText: body.sourceText,
+              userEdited: body.userEdited ?? false,
+              exemption: body.exemption,
+              corresponsalUsd: body.corresponsalUsd,
+              confirmations,
+              motivo: body.motivo,
+              daiNumber: body.daiNumber,
+              cambioDeclarationAcknowledged: body.cambioDeclarationAcknowledged,
+              routeId: body.routeId,
+            },
+          )
+        : await analyze(
+            { ai, model: body.model ?? DEFAULT_AI_MODEL, prices },
+            {
+              text,
+              exemption: body.exemption,
+              corresponsalUsd: body.corresponsalUsd,
+              confirmations,
+              motivo: body.motivo,
+              daiNumber: body.daiNumber,
+              cambioDeclarationAcknowledged: body.cambioDeclarationAcknowledged,
+              routeId: body.routeId,
+            },
+          );
 
     const linesSourced = result.lines.filter(
       (l) => l.status === "LISTADA" || l.status === "NO_LISTADA",

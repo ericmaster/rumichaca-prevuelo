@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BrandMark } from "./components/BrandMark";
 import { JuradoPage } from "./pages/JuradoPage";
 import { PreflightPage } from "./pages/PreflightPage";
 
@@ -23,30 +24,46 @@ export function App() {
   const isJurado = pathname === "/jurado" || pathname.startsWith("/jurado/");
 
   return (
-    <div className="wrap">
+    <div className="app-shell">
       <header className="topbar">
-        <a href="/" className="brand" onClick={(e) => navigate(e, "/")}>
-          Rumichaca
-        </a>
-        <nav className="nav" aria-label="Navegación principal">
-          <a
-            href="/"
-            aria-current={!isJurado ? "page" : undefined}
-            onClick={(e) => navigate(e, "/")}
-          >
-            Pre-vuelo
-          </a>
-          <a
-            href="/jurado"
-            aria-current={isJurado ? "page" : undefined}
-            onClick={(e) => navigate(e, "/jurado")}
-          >
-            Jurado
-          </a>
-          <a href="/deck/">Deck</a>
-        </nav>
+        <div className="topbar-inner">
+          <div className="topbar-left">
+            <a href="/" className="brand-link" onClick={(e) => navigate(e, "/")}>
+              <BrandMark />
+            </a>
+            <span className="badge badge-sim topbar-sim-badge">Demo · datos simulados</span>
+          </div>
+          <nav className="nav" aria-label="Navegación principal">
+            <a
+              href="/"
+              aria-current={!isJurado ? "page" : undefined}
+              onClick={(e) => navigate(e, "/")}
+            >
+              Pre-vuelo
+            </a>
+            <a
+              href="/jurado"
+              aria-current={isJurado ? "page" : undefined}
+              onClick={(e) => navigate(e, "/jurado")}
+            >
+              Jurado
+            </a>
+            <a href="/deck/">Deck</a>
+          </nav>
+        </div>
       </header>
-      <main>{isJurado ? <JuradoPage /> : <PreflightPage />}</main>
+
+      <main className="main-wrap">
+        {isJurado ? <JuradoPage /> : <PreflightPage />}
+      </main>
+
+      <footer className="app-footer">
+        <div className="app-footer-inner">
+          <span>Esta aplicación nunca mueve dinero.</span>
+          <span>Empresas, NIT/RUC y facturas son datos simulados.</span>
+          <span>ISD calculado sin exención de $1.446/quincena (no verificado con contador).</span>
+        </div>
+      </footer>
     </div>
   );
 }
