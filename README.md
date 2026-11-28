@@ -4,6 +4,8 @@
 
 Pre-vuelo de pagos internacionales Ecuador → Colombia para pymes importadoras. Demo pública: **https://rumichaca-prevuelo.ericmaster.workers.dev** · Repo: https://github.com/ericmaster/rumichaca-prevuelo
 
+**Video demo (1:55):** https://rumichaca-prevuelo.ericmaster.workers.dev/video · MP4 directo: https://rumichaca-prevuelo.ericmaster.workers.dev/video/rumichaca-demo.mp4
+
 ## Problema
 Colombia fue el 3.er origen de importaciones de Ecuador en 2024 (7,3 %, [Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)); en 2025 Ecuador importó USD 1.949M CIF desde Colombia ([Camecol/BCE](https://www.camecol.com/de-interes/informe-camecol-balanza-comercial-ecuador---colombia)) y Colombia exportó USD 1.846,7M FOB a Ecuador ([Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)). Al pagar una orden de USD 10.000 (USD 6.000 resina + USD 4.000 envases):
 - El banco informa la comisión del wire: **$97,96** hasta USD 10.000 + corresponsal aparte ([tarifario Pichincha nov-2026](https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf)).
