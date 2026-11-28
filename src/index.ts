@@ -6,6 +6,7 @@ import { ALLOWED_AI_MODELS, DEFAULT_AI_MODEL, type AiBinding, type AllowedAiMode
 import { SPIKE_CASES, type SpikeCaseId } from "./ai/spike-cases";
 import { ARENA_CASES, getArenaCase } from "./arena/cases";
 import { computeArenaSetHash, runArenaCase } from "./arena/run";
+import { BLIND_CASE_COUNT, BLIND_ROOT_HASH } from "./blind/hash";
 import { DEMO_CASES, getDemoCase } from "./fixtures/cases";
 import { analyze, type AnalyzePrices } from "./pipeline/analyze";
 import {
@@ -18,6 +19,7 @@ import {
   recordAnalysis,
   recordArenaCaseResult,
   recordArenaRun,
+  recordBlindRun,
   recordDecision,
   saveAnalysisSnapshot,
   sha256Hex,
@@ -40,6 +42,7 @@ const ANALYZE_RATE_LIMIT = 30;
 const ARENA_RATE_LIMIT = 40;
 const DECIDE_RATE_LIMIT = 30;
 const ARENA_RECORD_RATE_LIMIT = 20;
+const BLIND_RECORD_RATE_LIMIT = 20;
 const READ_RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
 
@@ -85,6 +88,7 @@ const analyzeLimiter = createIpRateLimiter(ANALYZE_RATE_LIMIT, RATE_WINDOW_MS);
 const arenaLimiter = createIpRateLimiter(ARENA_RATE_LIMIT, RATE_WINDOW_MS);
 const decideLimiter = createIpRateLimiter(DECIDE_RATE_LIMIT, RATE_WINDOW_MS);
 const arenaRecordLimiter = createIpRateLimiter(ARENA_RECORD_RATE_LIMIT, RATE_WINDOW_MS);
+const blindRecordLimiter = createIpRateLimiter(BLIND_RECORD_RATE_LIMIT, RATE_WINDOW_MS);
 const readLimiter = createIpRateLimiter(READ_RATE_LIMIT, RATE_WINDOW_MS);
 
 export function resetSpikeRateLimit(): void {
@@ -105,6 +109,10 @@ export function resetDecideRateLimit(): void {
 
 export function resetArenaRecordRateLimit(): void {
   arenaRecordLimiter.reset();
+}
+
+export function resetBlindRecordRateLimit(): void {
+  blindRecordLimiter.reset();
 }
 
 export function resetReadRateLimit(): void {
@@ -265,6 +273,26 @@ const ArenaRecordBodySchema = z
       .string()
       .trim()
       .regex(/^[0-9a-f-]{8,64}$/i, "runId inválido"),
+  })
+  .strip();
+
+const BlindRecordBodySchema = z
+  .object({
+    rootHash: z
+      .string()
+      .trim()
+      .regex(/^[0-9a-f]{64}$/i, "rootHash inválido"),
+    ok: z.number().int().min(0),
+    total: z.number().int().min(1),
+    blocked: z.number().int().min(0),
+    errors: z.number().int().min(0).default(0),
+    p50Ms: z.number().finite().min(0).optional(),
+    p95Ms: z.number().finite().min(0).optional(),
+    p50: z.number().finite().min(0).optional(),
+    p95: z.number().finite().min(0).optional(),
+    model: z.string().trim().min(1).max(120),
+    ranAt: z.string().trim().min(1).max(64),
+    source: z.string().trim().optional(),
   })
   .strip();
 
@@ -685,6 +713,105 @@ app.post("/api/arena/record", async (c) => {
   }
 });
 
+app.post("/api/blind/record", async (c) => {
+  if (!blindRecordLimiter.check(getClientIp(c))) {
+    return c.json({ ok: false, error: "Límite de tasa excedido (máx 20 req/min)" }, 429);
+  }
+
+  let rawBody: unknown;
+  try {
+    rawBody = await c.req.json();
+  } catch {
+    return c.json({ ok: false, error: "Cuerpo JSON inválido" }, 400);
+  }
+
+  const parsed = BlindRecordBodySchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return c.json(
+      { ok: false, error: parsed.error.issues[0]?.message ?? "Resumen de set ciego inválido" },
+      400,
+    );
+  }
+
+  const data = parsed.data;
+  const p50Ms = data.p50Ms ?? data.p50;
+  const p95Ms = data.p95Ms ?? data.p95;
+  if (p50Ms === undefined || p95Ms === undefined) {
+    return c.json({ ok: false, error: "Se requieren p50Ms y p95Ms" }, 400);
+  }
+
+  const normalizedRootHash = data.rootHash.toLowerCase();
+  if (normalizedRootHash !== BLIND_ROOT_HASH) {
+    return c.json(
+      { ok: false, error: "rootHash no coincide con el hash publicado del set ciego" },
+      400,
+    );
+  }
+
+  if (data.total !== BLIND_CASE_COUNT) {
+    return c.json(
+      { ok: false, error: `total inválido: el set ciego tiene exactamente ${BLIND_CASE_COUNT} facturas` },
+      400,
+    );
+  }
+
+  if (data.ok > data.total) {
+    return c.json({ ok: false, error: "Conteo imposible: ok supera total" }, 400);
+  }
+  if (data.blocked > data.total) {
+    return c.json({ ok: false, error: "Conteo imposible: blocked supera total" }, 400);
+  }
+  if (data.errors > data.total) {
+    return c.json({ ok: false, error: "Conteo imposible: errors supera total" }, 400);
+  }
+  if (data.ok + data.errors > data.total) {
+    return c.json({ ok: false, error: "Conteo imposible: ok + errors supera total" }, 400);
+  }
+  if (p95Ms < p50Ms) {
+    return c.json({ ok: false, error: "Latencias inválidas: p95Ms no puede ser menor que p50Ms" }, 400);
+  }
+  if (!Number.isFinite(Date.parse(data.ranAt))) {
+    return c.json({ ok: false, error: "ranAt inválido; se requiere fecha ISO" }, 400);
+  }
+
+  const source = data.source === "script" ? "script" : "server";
+  const p50Rounded = Math.round(p50Ms);
+  const p95Rounded = Math.round(p95Ms);
+
+  try {
+    const rec = await recordBlindRun(c.env?.DB, {
+      ranAt: data.ranAt,
+      model: data.model,
+      rootHash: BLIND_ROOT_HASH,
+      ok: data.ok,
+      total: data.total,
+      blocked: data.blocked,
+      errors: data.errors,
+      p50Ms: p50Rounded,
+      p95Ms: p95Rounded,
+      source,
+    });
+
+    return c.json({
+      ok: true,
+      id: rec.id,
+      ranAt: data.ranAt,
+      model: data.model,
+      rootHash: BLIND_ROOT_HASH,
+      okCount: data.ok,
+      total: data.total,
+      blocked: data.blocked,
+      errors: data.errors,
+      p50Ms: p50Rounded,
+      p95Ms: p95Rounded,
+      source,
+      persisted: rec.persisted,
+    });
+  } catch {
+    return c.json({ ok: false, error: "Error interno al guardar el resumen del set ciego" }, 500);
+  }
+});
+
 app.get("/api/jurado/counters", async (c) => {
   if (!readLimiter.check(getClientIp(c))) {
     return c.json({ ok: false, error: "Límite de tasa excedido (máx 60 req/min)" }, 429);
@@ -707,6 +834,11 @@ app.get("/api/jurado/counters", async (c) => {
       casesTotal: ARENA_CASES.length,
       normalTotal,
       trapsTotal,
+    },
+    blind: {
+      rootHash: BLIND_ROOT_HASH,
+      caseCount: BLIND_CASE_COUNT,
+      latest: storeCounters.latestBlind,
     },
     counters: {
       analysesTotal: storeCounters.analysesTotal,

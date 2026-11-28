@@ -1,0 +1,4 @@
+export const BLIND_ROOT_HASH =
+  "290aa154b3ec6a16b56e919e0222273480e66c30304a10b98c76c5fac0773f99";
+
+export const BLIND_CASE_COUNT = 10;

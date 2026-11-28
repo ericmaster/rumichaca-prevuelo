@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getBelo, getTrm, resetPriceCache } from "../src/adapters/prices";
 import type { AiBinding } from "../src/ai/run";
 import { ARENA_CASES } from "../src/arena/cases";
+import { BLIND_CASE_COUNT, BLIND_ROOT_HASH } from "../src/blind/hash";
 import { DEMO_1, DEMO_2 } from "../src/fixtures/cases";
 import app, {
   resetAnalyzeRateLimit,
   resetArenaRateLimit,
   resetArenaRecordRateLimit,
+  resetBlindRecordRateLimit,
   resetDecideRateLimit,
   resetReadRateLimit,
 } from "../src/index";
@@ -89,9 +91,26 @@ interface PriceSnapshotRow {
   status: number;
 }
 
-function createMemoryD1(opts: { delayDecisionReadMs?: number } = {}) {
+interface BlindRunRow {
+  rowid: number;
+  id: string;
+  created_at: number;
+  ran_at: string;
+  model: string;
+  root_hash: string;
+  ok: number;
+  total: number;
+  blocked: number;
+  errors: number;
+  p50_ms: number;
+  p95_ms: number;
+  source: string;
+}
+
+function createMemoryD1(opts: { delayDecisionReadMs?: number; missingBlindTable?: boolean } = {}) {
   const decisions: DecisionRow[] = [];
   const arenaRuns: ArenaRow[] = [];
+  const blindRuns: BlindRunRow[] = [];
   const arenaResults = new Map<string, ArenaResultRow>();
   const analyses: AnalysisRow[] = [];
   const analysisSnapshots = new Map<string, SnapshotRow>();
@@ -193,6 +212,27 @@ function createMemoryD1(opts: { delayDecisionReadMs?: number } = {}) {
             });
             return { success: true };
           }
+          if (q.startsWith("INSERT INTO BLIND_RUNS")) {
+            if (opts.missingBlindTable) {
+              throw new Error("no such table: blind_runs");
+            }
+            blindRuns.push({
+              rowid: seq++,
+              id: String(args[0]),
+              created_at: Number(args[1]),
+              ran_at: String(args[2]),
+              model: String(args[3]),
+              root_hash: String(args[4]),
+              ok: Number(args[5]),
+              total: Number(args[6]),
+              blocked: Number(args[7]),
+              errors: Number(args[8]),
+              p50_ms: Number(args[9]),
+              p95_ms: Number(args[10]),
+              source: String(args[11]),
+            });
+            return { success: true };
+          }
           throw new Error(`Unsupported run SQL in fake D1: ${query}`);
         },
         async first<T = Record<string, unknown>>() {
@@ -232,6 +272,18 @@ function createMemoryD1(opts: { delayDecisionReadMs?: number } = {}) {
             );
             return sorted[0] as unknown as T;
           }
+          if (q.includes("FROM BLIND_RUNS")) {
+            if (opts.missingBlindTable) {
+              throw new Error("no such table: blind_runs");
+            }
+            const targetHash = String(args[0]);
+            const matching = blindRuns.filter((r) => r.root_hash === targetHash);
+            if (matching.length === 0) return null;
+            const sorted = [...matching].sort(
+              (a, b) => b.created_at - a.created_at || b.rowid - a.rowid,
+            );
+            return sorted[0] as unknown as T;
+          }
           throw new Error(`Unsupported first SQL in fake D1: ${query}`);
         },
         async all<T = Record<string, unknown>>() {
@@ -261,7 +313,7 @@ function createMemoryD1(opts: { delayDecisionReadMs?: number } = {}) {
     },
   };
 
-  return { db, decisions, arenaRuns, arenaResults, analyses, analysisSnapshots, priceSnapshots };
+  return { db, decisions, arenaRuns, blindRuns, arenaResults, analyses, analysisSnapshots, priceSnapshots };
 }
 
 function makeOracleAi(): AiBinding {
@@ -768,6 +820,7 @@ describe("rutas HTTP /api/decide, /api/arena/record, /api/jurado/counters, /api/
     resetArenaRateLimit();
     resetDecideRateLimit();
     resetArenaRecordRateLimit();
+    resetBlindRecordRateLimit();
     resetReadRateLimit();
     vi.stubGlobal(
       "fetch",
@@ -1042,5 +1095,249 @@ describe("rutas HTTP /api/decide, /api/arena/record, /api/jurado/counters, /api/
     expect(body.version).toBe("0.2.0");
     expect(body.commit).toBe("abc1234");
     expect(body.realVsSimulated.length).toBe(9);
+  });
+
+  it("GET /api/jurado/counters expone blind.rootHash + latest null sin corrida y sobrevive sin tabla blind_runs", async () => {
+    const ai = makeOracleAi();
+    const memNoTable = createMemoryD1({ missingBlindTable: true });
+
+    const resMissingTable = await app.request("/api/jurado/counters", {}, { AI: ai, DB: memNoTable.db });
+    expect(resMissingTable.status).toBe(200);
+    const missingBody = (await resMissingTable.json()) as {
+      dbAvailable: boolean;
+      blind: { rootHash: string; caseCount: number; latest: unknown };
+    };
+    expect(missingBody.dbAvailable).toBe(true);
+    expect(missingBody.blind).toEqual({
+      rootHash: BLIND_ROOT_HASH,
+      caseCount: BLIND_CASE_COUNT,
+      latest: null,
+    });
+
+    const resNoDb = await app.request("/api/jurado/counters", {}, { AI: ai });
+    expect(resNoDb.status).toBe(200);
+    const noDbBody = (await resNoDb.json()) as {
+      dbAvailable: boolean;
+      blind: { rootHash: string; caseCount: number; latest: unknown };
+    };
+    expect(noDbBody.dbAvailable).toBe(false);
+    expect(noDbBody.blind).toEqual({
+      rootHash: BLIND_ROOT_HASH,
+      caseCount: BLIND_CASE_COUNT,
+      latest: null,
+    });
+  });
+
+  it("POST /api/blind/record valida rootHash, conteos imposibles, persiste en D1 y aparece en counters.blind.latest", async () => {
+    const mem = createMemoryD1();
+    const ai = makeOracleAi();
+
+    const wrongCt = await app.request(
+      "/api/blind/record",
+      {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: JSON.stringify({}),
+      },
+      { AI: ai, DB: mem.db },
+    );
+    expect(wrongCt.status).toBe(415);
+
+    const wrongHash = await app.request(
+      "/api/blind/record",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          rootHash: "f".repeat(64),
+          ok: 9,
+          total: 10,
+          blocked: 4,
+          errors: 0,
+          p50Ms: 900,
+          p95Ms: 1800,
+          model: "test-model",
+          ranAt: "2026-11-27T21:00:00-05:00",
+        }),
+      },
+      { AI: ai, DB: mem.db },
+    );
+    expect(wrongHash.status).toBe(400);
+
+    const wrongTotal = await app.request(
+      "/api/blind/record",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          rootHash: BLIND_ROOT_HASH,
+          ok: 8,
+          total: 8,
+          blocked: 2,
+          errors: 0,
+          p50Ms: 900,
+          p95Ms: 1800,
+          model: "test-model",
+          ranAt: "2026-11-27T21:00:00-05:00",
+        }),
+      },
+      { AI: ai, DB: mem.db },
+    );
+    expect(wrongTotal.status).toBe(400);
+
+    const impossibleOk = await app.request(
+      "/api/blind/record",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          rootHash: BLIND_ROOT_HASH,
+          ok: 11,
+          total: 10,
+          blocked: 4,
+          errors: 0,
+          p50Ms: 900,
+          p95Ms: 1800,
+          model: "test-model",
+          ranAt: "2026-11-27T21:00:00-05:00",
+        }),
+      },
+      { AI: ai, DB: mem.db },
+    );
+    expect(impossibleOk.status).toBe(400);
+
+    const impossibleSum = await app.request(
+      "/api/blind/record",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          rootHash: BLIND_ROOT_HASH,
+          ok: 8,
+          total: 10,
+          blocked: 4,
+          errors: 3,
+          p50Ms: 900,
+          p95Ms: 1800,
+          model: "test-model",
+          ranAt: "2026-11-27T21:00:00-05:00",
+        }),
+      },
+      { AI: ai, DB: mem.db },
+    );
+    expect(impossibleSum.status).toBe(400);
+
+    // Sin D1 responde persisted: false sin romper
+    const noDbRec = await app.request(
+      "/api/blind/record",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          rootHash: BLIND_ROOT_HASH,
+          ok: 9,
+          total: 10,
+          blocked: 4,
+          errors: 0,
+          p50Ms: 900,
+          p95Ms: 1800,
+          model: "test-model",
+          ranAt: "2026-11-27T21:00:00-05:00",
+          source: "seed",
+        }),
+      },
+      { AI: ai },
+    );
+    expect(noDbRec.status).toBe(200);
+    const noDbRecJson = (await noDbRec.json()) as { persisted: boolean; source: string };
+    expect(noDbRecJson.persisted).toBe(false);
+    expect(noDbRecJson.source).toBe("server");
+
+    // Fila antigua con otro root_hash no debe aparecer como latest
+    mem.blindRuns.push({
+      rowid: 999,
+      id: "old-run",
+      created_at: Date.now() - 10_000,
+      ran_at: "2026-11-26T10:00:00-05:00",
+      model: "old-model",
+      root_hash: "0".repeat(64),
+      ok: 5,
+      total: 10,
+      blocked: 2,
+      errors: 0,
+      p50_ms: 500,
+      p95_ms: 900,
+      source: "script",
+    });
+
+    const countersBefore = await app.request("/api/jurado/counters", {}, { AI: ai, DB: mem.db });
+    const countersBeforeJson = (await countersBefore.json()) as {
+      blind: { latest: unknown };
+    };
+    expect(countersBeforeJson.blind.latest).toBeNull();
+
+    // Registro válido con source: "script" y D1
+    const okRec = await app.request(
+      "/api/blind/record",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          rootHash: BLIND_ROOT_HASH,
+          ok: 10,
+          total: 10,
+          blocked: 4,
+          errors: 0,
+          p50Ms: 850,
+          p95Ms: 1450,
+          model: "@cf/meta/llama-3.1-8b-instruct",
+          ranAt: "2026-11-27T21:05:00-05:00",
+          source: "script",
+        }),
+      },
+      { AI: ai, DB: mem.db },
+    );
+    expect(okRec.status).toBe(200);
+    const okRecJson = (await okRec.json()) as { persisted: boolean; source: string; id: string };
+    expect(okRecJson.persisted).toBe(true);
+    expect(okRecJson.source).toBe("script");
+
+    const countersAfter = await app.request("/api/jurado/counters", {}, { AI: ai, DB: mem.db });
+    expect(countersAfter.status).toBe(200);
+    const countersAfterJson = (await countersAfter.json()) as {
+      blind: {
+        rootHash: string;
+        caseCount: number;
+        latest: {
+          id: string;
+          ranAt: string;
+          model: string;
+          ok: number;
+          total: number;
+          blocked: number;
+          errors: number;
+          p50Ms: number;
+          p95Ms: number;
+          source: string;
+          persisted: boolean;
+        } | null;
+      };
+    };
+
+    expect(countersAfterJson.blind.rootHash).toBe(BLIND_ROOT_HASH);
+    expect(countersAfterJson.blind.caseCount).toBe(10);
+    expect(countersAfterJson.blind.latest).toMatchObject({
+      id: okRecJson.id,
+      ranAt: "2026-11-27T21:05:00-05:00",
+      model: "@cf/meta/llama-3.1-8b-instruct",
+      ok: 10,
+      total: 10,
+      blocked: 4,
+      errors: 0,
+      p50Ms: 850,
+      p95Ms: 1450,
+      source: "script",
+      persisted: true,
+    });
   });
 });

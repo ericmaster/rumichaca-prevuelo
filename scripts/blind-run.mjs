@@ -176,6 +176,9 @@ async function main() {
 
   const passed = detail.filter((d) => d.pass).length;
   const total = detail.length;
+  const blocked = detail.filter(
+    (d) => !d.httpError && d.gotStatus !== "READY" && d.gotStatus !== "EXTRACTION_FAILED",
+  ).length;
   const normals = detail.filter((d) => d.kind === "normal");
   const sinHs = detail.filter((d) => d.kind === "sin_hs");
   const traps = detail.filter((d) => d.kind === "trap");
@@ -192,6 +195,7 @@ async function main() {
     httpErrors,
     total,
     passed,
+    blocked,
     normalTotal: normals.length,
     normalPassed: normals.filter((d) => d.pass).length,
     sinHsTotal: sinHs.length,
@@ -215,6 +219,41 @@ async function main() {
     `${headline} · normales ${summary.normalPassed}/${summary.normalTotal} · sin_hs ${summary.sinHsPassed}/${summary.sinHsTotal} · trampas ${summary.trapsPassed}/${summary.trapsTotal} · p50=${p50Ms}ms p95=${p95Ms}ms · root=${hashCheck.rootHash.slice(0, 12)} · ${ranAt}`,
   );
   console.log(`Guardado en ${outPath}`);
+
+  try {
+    const recRes = await fetch(`${baseUrl}/api/blind/record`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        rootHash: hashCheck.rootHash,
+        ok: passed,
+        total,
+        blocked,
+        errors: httpErrors,
+        p50Ms,
+        p95Ms,
+        model: detectedModel,
+        ranAt,
+        source: "script",
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!recRes.ok) {
+      const errText = await recRes.text();
+      console.warn(
+        `Aviso: no se pudo registrar corrida en ${baseUrl}/api/blind/record (HTTP ${recRes.status}): ${errText.slice(0, 200)}`,
+      );
+    } else {
+      const recJson = await recRes.json();
+      console.log(
+        `Registrado en ${baseUrl}/api/blind/record (id=${recJson.id}, source=${recJson.source}, persisted=${recJson.persisted})`,
+      );
+    }
+  } catch (err) {
+    console.warn(
+      `Aviso: error al registrar corrida en ${baseUrl}/api/blind/record: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
 }
 
 main().catch((err) => {

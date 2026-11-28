@@ -185,6 +185,10 @@ export function JuradoPage() {
 
   const latest = data?.arena.latest ?? null;
   const setMismatch = Boolean(latest && data && latest.setHash !== data.arena.setHash);
+  const blindLatest = data?.blind?.latest ?? null;
+  const blindMismatch = Boolean(
+    blindLatest?.rootHash && data?.blind?.rootHash && blindLatest.rootHash !== data.blind.rootHash,
+  );
   const liveNormalsOk = arenaResults.filter((r) => !r.httpError && r.kind === "normal" && r.pass).length;
   const liveNormalsTotal = arenaResults.filter((r) => !r.httpError && r.kind === "normal").length;
   const liveTrapsAccepted = arenaResults.filter(
@@ -268,15 +272,15 @@ export function JuradoPage() {
                   const meta = arenaCases.find((c) => c.id === r.id);
                   return (
                     <tr key={r.id}>
-                      <td>{meta ? meta.title : r.id}</td>
-                      <td>
+                      <td data-label="Caso">{meta ? meta.title : r.id}</td>
+                      <td data-label="Resultado">
                         <span className={`badge ${r.pass ? "badge-best" : "badge-bad"}`}>
                           {r.httpError ? "ERROR" : r.pass ? "✓" : "✗"}
                         </span>
                         {r.reasonIfFail && <span className="cite">{r.reasonIfFail}</span>}
                       </td>
-                      <td>{r.httpError ? "HTTP_ERROR" : r.gotStatus}</td>
-                      <td>{formatMs(r.latencyMs)}</td>
+                      <td data-label="Estado">{r.httpError ? "HTTP_ERROR" : r.gotStatus}</td>
+                      <td data-label="Latencia">{formatMs(r.latencyMs)}</td>
                     </tr>
                   );
                 })}
@@ -360,11 +364,11 @@ export function JuradoPage() {
               <tbody>
                 {data.realVsSimulated.map((row) => (
                   <tr key={row.component}>
-                    <td>{row.component}</td>
-                    <td>
+                    <td data-label="Componente">{row.component}</td>
+                    <td data-label="Estado">
                       <strong>{row.status}</strong>
                     </td>
-                    <td>{row.detail}</td>
+                    <td data-label="Detalle">{row.detail}</td>
                   </tr>
                 ))}
               </tbody>
@@ -443,6 +447,34 @@ export function JuradoPage() {
             {!verifyRes.dbAvailable && " (sin D1 configurado)"}
           </div>
         )}
+      </section>
+
+      <section aria-labelledby="sec-blind">
+        <h2 id="sec-blind">Set ciego ({data?.blind?.caseCount ?? 10} facturas)</h2>
+        {!blindLatest ? (
+          <p className="headline" style={{ marginBottom: "0.4rem" }}>
+            NO MEDIDO
+          </p>
+        ) : blindMismatch ? (
+          <div className="banner-error" role="alert">
+            ⚠ Set desactualizado: la corrida registrada corresponde a un hash raíz distinto al actual.
+          </div>
+        ) : (
+          <>
+            <p className="headline" style={{ marginBottom: "0.4rem" }}>
+              {blindLatest.ok}/{blindLatest.total} correctas · {formatUtc5Date(blindLatest.ranAt)}
+            </p>
+            <p className="muted" style={{ marginBottom: "0.5rem" }}>
+              p50 {formatMs(blindLatest.p50Ms)} · p95 {formatMs(blindLatest.p95Ms)} · modelo{" "}
+              {blindLatest.model} · bloqueadas {blindLatest.blocked} · errores {blindLatest.errors} ·
+              origen {blindLatest.source}
+            </p>
+          </>
+        )}
+        <p className="muted">
+          Hash raíz SHA-256 (publicado en el repo (<code>blind/ROOT.sha256</code>) antes de correrlo):
+        </p>
+        <p className="hash-mono">{data?.blind?.rootHash ?? "—"}</p>
       </section>
 
       <footer className="foot">

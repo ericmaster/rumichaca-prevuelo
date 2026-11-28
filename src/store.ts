@@ -1,4 +1,5 @@
 import { formatUtcMinus5 } from "./arena/run";
+import { BLIND_ROOT_HASH } from "./blind/hash";
 
 export interface D1PreparedStatementLike {
   bind(...values: unknown[]): D1PreparedStatementLike;
@@ -414,6 +415,111 @@ export async function recordArenaRun(
   return { id, createdAt, persisted: true };
 }
 
+export interface RecordBlindRunInput {
+  id?: string;
+  createdAt?: number;
+  ranAt: string;
+  model: string;
+  rootHash: string;
+  ok: number;
+  total: number;
+  blocked: number;
+  errors: number;
+  p50Ms: number;
+  p95Ms: number;
+  source: string;
+}
+
+export async function recordBlindRun(
+  db: D1Like | undefined | null,
+  input: RecordBlindRunInput,
+): Promise<{ id: string; createdAt: number; persisted: boolean }> {
+  const id = input.id ?? crypto.randomUUID();
+  const createdAt = input.createdAt ?? Date.now();
+  if (!db) {
+    return { id, createdAt, persisted: false };
+  }
+  await db
+    .prepare(
+      "INSERT INTO blind_runs (id, created_at, ran_at, model, root_hash, ok, total, blocked, errors, p50_ms, p95_ms, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(
+      id,
+      createdAt,
+      input.ranAt,
+      input.model,
+      input.rootHash,
+      input.ok,
+      input.total,
+      input.blocked,
+      input.errors,
+      Math.round(input.p50Ms),
+      Math.round(input.p95Ms),
+      input.source,
+    )
+    .run();
+  return { id, createdAt, persisted: true };
+}
+
+export interface LatestBlindSummary {
+  id: string;
+  ranAt: string;
+  model: string;
+  rootHash: string;
+  ok: number;
+  total: number;
+  blocked: number;
+  errors: number;
+  p50Ms: number;
+  p95Ms: number;
+  source: string;
+  persisted: boolean;
+}
+
+export async function getLatestBlindRun(
+  db: D1Like | undefined | null,
+  rootHash: string = BLIND_ROOT_HASH,
+): Promise<LatestBlindSummary | null> {
+  if (!db) return null;
+  try {
+    const row = await db
+      .prepare(
+        "SELECT id, ran_at, model, root_hash, ok, total, blocked, errors, p50_ms, p95_ms, source FROM blind_runs WHERE root_hash = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+      )
+      .bind(rootHash)
+      .first<{
+        id: string;
+        ran_at: string;
+        model: string;
+        root_hash: string;
+        ok: number;
+        total: number;
+        blocked: number;
+        errors: number;
+        p50_ms: number;
+        p95_ms: number;
+        source: string;
+      }>();
+    if (!row) return null;
+    return {
+      id: String(row.id),
+      ranAt: String(row.ran_at),
+      model: String(row.model),
+      rootHash: String(row.root_hash),
+      ok: Number(row.ok),
+      total: Number(row.total),
+      blocked: Number(row.blocked),
+      errors: Number(row.errors),
+      p50Ms: Number(row.p50_ms),
+      p95Ms: Number(row.p95_ms),
+      source: String(row.source),
+      persisted: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export interface LatestArenaSummary {
   id: string;
   createdAt: number;
@@ -440,6 +546,7 @@ export interface CountersResult {
   p95Ms: number | null;
   avgCostUsd: number | null;
   latestArena: LatestArenaSummary | null;
+  latestBlind: LatestBlindSummary | null;
   dbAvailable: boolean;
 }
 
@@ -455,12 +562,13 @@ export async function counters(db: D1Like | undefined | null): Promise<CountersR
       p95Ms: null,
       avgCostUsd: null,
       latestArena: null,
+      latestBlind: null,
       dbAvailable: false,
     };
   }
 
   try {
-    const [aggRow, latenciesRes, decRow, arenaRow] = await Promise.all([
+    const [aggRow, latenciesRes, decRow, arenaRow, latestBlind] = await Promise.all([
       db
         .prepare(
           "SELECT COUNT(*) as cnt, COALESCE(SUM(lines), 0) as lines_total, COALESCE(SUM(lines_sourced), 0) as lines_sourced, COALESCE(SUM(lines_blocked), 0) as lines_blocked FROM analyses",
@@ -493,6 +601,7 @@ export async function counters(db: D1Like | undefined | null): Promise<CountersR
           avg_cost_usd: number | null;
           source: string;
         }>(),
+      getLatestBlindRun(db, BLIND_ROOT_HASH),
     ]);
 
     const { p50, p95 } = computePercentiles(
@@ -530,6 +639,7 @@ export async function counters(db: D1Like | undefined | null): Promise<CountersR
       p95Ms: p95,
       avgCostUsd: latestArena?.avgCostUsd ?? null,
       latestArena,
+      latestBlind,
       dbAvailable: true,
     };
   } catch {
@@ -543,6 +653,7 @@ export async function counters(db: D1Like | undefined | null): Promise<CountersR
       p95Ms: null,
       avgCostUsd: null,
       latestArena: null,
+      latestBlind: null,
       dbAvailable: false,
     };
   }

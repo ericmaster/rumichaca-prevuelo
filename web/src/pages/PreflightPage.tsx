@@ -278,11 +278,12 @@ export function PreflightPage() {
       </p>
 
       <section aria-label="Entrada de factura">
-        <div className="btn-row">
+        <div className="btn-row cases-row">
           {cases.map((item) => (
             <button
               key={item.id}
               type="button"
+              title={item.title}
               className={activeCaseId === item.id ? "active-case" : undefined}
               onClick={() => handleSelectDemo(item)}
               disabled={loading}
@@ -397,10 +398,10 @@ export function PreflightPage() {
                   const lineCalc = result.isd?.perLine.find((p) => p.index === line.index);
                   return (
                     <tr key={line.lineKey ?? line.index}>
-                      <td>{line.description}</td>
-                      <td>{formatUsd(line.valueUsd)}</td>
-                      <td>{line.hs ?? "—"}</td>
-                      <td>
+                      <td data-label="Descripción">{line.description}</td>
+                      <td data-label="Valor">{formatUsd(line.valueUsd)}</td>
+                      <td data-label="Código HS">{line.hs ?? "—"}</td>
+                      <td data-label="Estado">
                         <strong>{lineStatusLabel(line)}</strong>
                         <span className="cite">{line.source}</span>
                         {line.status === "NO_LISTADA" && (
@@ -436,7 +437,7 @@ export function PreflightPage() {
                           </div>
                         )}
                       </td>
-                      <td>
+                      <td data-label="ISD">
                         {lineCalc?.isdUsd !== null && lineCalc?.isdUsd !== undefined
                           ? formatUsd(lineCalc.isdUsd)
                           : "SIN FUENTE"}
@@ -504,7 +505,7 @@ export function PreflightPage() {
                         if (!route.unavailable) setSelectedRoute(route.id);
                       }}
                     >
-                      <td>
+                      <td data-label="Ruta">
                         <label
                           style={{
                             display: "flex",
@@ -524,7 +525,7 @@ export function PreflightPage() {
                         </label>
                         {route.simulated && <span className="badge badge-sim">SIMULADA</span>}
                       </td>
-                      <td>
+                      <td data-label="Total en USD">
                         {route.unavailable
                           ? "sin cotización"
                           : route.totalUsd !== null
@@ -533,15 +534,15 @@ export function PreflightPage() {
                               ? `Comisión ${formatUsd(route.costBeforeIsdUsd)} + ISD pendiente`
                               : "—"}
                       </td>
-                      <td>{route.isdUsd !== null ? formatUsd(route.isdUsd) : "SIN FUENTE"}</td>
-                      <td>
+                      <td data-label="ISD">{route.isdUsd !== null ? formatUsd(route.isdUsd) : "SIN FUENTE"}</td>
+                      <td data-label="Proveedor recibe">
                         {route.providerReceives
                           ? route.providerReceives.currency === "COP"
                             ? formatCop(route.providerReceives.amount)
                             : formatUsd(route.providerReceives.amount)
                           : "—"}
                       </td>
-                      <td>
+                      <td data-label="Notas y fuentes">
                         {route.unavailable ? (
                           <span>{route.unavailableReason ?? "sin cotización"}</span>
                         ) : (

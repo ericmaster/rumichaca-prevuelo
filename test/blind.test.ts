@@ -10,6 +10,7 @@ import {
   parseBlindInvoiceText,
   type BlindGoldFile,
 } from "../src/blind/gold";
+import { BLIND_CASE_COUNT, BLIND_ROOT_HASH } from "../src/blind/hash";
 import { ISD_ANNEX, lookupIsd, normalizeHs } from "../src/core/isd";
 import { DEMO_CASES } from "../src/fixtures/cases";
 
@@ -160,5 +161,7 @@ describe("blind set & hashes", () => {
     const rootRaw = readFileSync(join(BLIND_DIR, "ROOT.sha256"), "utf8").trim();
     const computedRoot = createHash("sha256").update(manifestRaw, "utf8").digest("hex");
     expect(rootRaw).toBe(computedRoot);
+    expect(BLIND_ROOT_HASH).toBe(rootRaw);
+    expect(BLIND_CASE_COUNT).toBe(10);
   });
 });

@@ -125,6 +125,21 @@ export interface DecideResponse {
   movedMoney: false;
 }
 
+export interface BlindLatestSummary {
+  id: string;
+  ranAt: string;
+  model: string;
+  rootHash?: string;
+  ok: number;
+  total: number;
+  blocked: number;
+  errors: number;
+  p50Ms: number;
+  p95Ms: number;
+  source: string;
+  persisted: boolean;
+}
+
 export interface JuradoCountersResponse {
   arena: {
     latest: {
@@ -146,6 +161,11 @@ export interface JuradoCountersResponse {
     casesTotal: number;
     normalTotal: number;
     trapsTotal: number;
+  };
+  blind: {
+    rootHash: string;
+    caseCount: number;
+    latest: BlindLatestSummary | null;
   };
   counters: {
     analysesTotal: number;
