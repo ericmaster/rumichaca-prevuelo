@@ -1,11 +1,31 @@
-// Scenario de grabación para Rumichaca (<= 3:00, 8 beats b1..b8).
-// Uso: node record_demo.mjs docs/video/scenario.mjs --url https://rumichaca-prevuelo.ericmaster.workers.dev --timing timing.json --zoom 1.5 --out rec
+// Scenario de grabación v2 para Rumichaca (<= 3:00, 9 beats: b1..b5, b6a, b6b, b7, b8; viewport 1920x940 + banda 140px).
+// Grabación:
+//   node /workspace/hackathon-kit/tools/narrated-video/record_demo.mjs docs/video/scenario.mjs \
+//     --url https://rumichaca-prevuelo.ericmaster.workers.dev \
+//     --timing /workspace/rumichaca-video-work/timing.json \
+//     --out /workspace/rumichaca-video-work/rec \
+//     --zoom 1.5 --width 1920 --height 940
+//   (Opcional DRYRUN=1 delante para omitir el clic en "Decido yo" en pruebas.)
+// Trim + render con banda inferior:
+//   python3 docs/video/trim_rec.py /workspace/rumichaca-video-work/rec --out-workdir /workspace/rumichaca-video-work/rec-trim
+//   python3 docs/video/render_band.py /workspace/rumichaca-video-work/rec-trim /workspace/rumichaca-video-work/aud docs/video/out-final/rumichaca-demo.mp4 --beats-json /workspace/rumichaca-video-work/beats.json
 
 const DEFAULT_APP = "https://rumichaca-prevuelo.ericmaster.workers.dev";
+const REQUIRED_BEATS = ["b1", "b2", "b3", "b4", "b5", "b6a", "b6b", "b7", "b8"];
+const DRYRUN = process.env.DRYRUN === "1";
 
 async function setup(h) {
-  const { page: p } = h;
+  const { page: p, TM } = h;
   const APP = h.URL || DEFAULT_APP;
+
+  for (const k of REQUIRED_BEATS) {
+    if (!TM || !TM[k]) {
+      throw new Error(`[scenario] Falta el beat '${k}' en timing.json`);
+    }
+  }
+  if (DRYRUN) {
+    console.log('[scenario] DRYRUN=1 activo: se omitirá el clic en "Decido yo".');
+  }
 
   // Precalentar ruta principal y deck antes de iniciar la cámara.
   await p.goto(`${APP}/`, { waitUntil: "domcontentloaded" });
@@ -40,16 +60,21 @@ async function run(h) {
     await p.waitForSelector(`${hash}.step.active`, { state: "visible", timeout: 10000 });
   };
 
-  const scrollCenter = async (selector) => {
+  const scrollCenter = async (selector, margin = 24) => {
     const loc = p.locator(selector).first();
     if ((await loc.count()) > 0) {
       await loc.evaluate((el) => el.scrollIntoView({ behavior: "instant", block: "center" }));
+      const b = await loc.boundingBox();
+      if (b && (b.y < margin || b.h > h.VH - 2 * margin)) {
+        const z = await p.evaluate(() => parseFloat(document.body.style.zoom || "1") || 1);
+        await p.evaluate((dy) => window.scrollBy(0, dy), (b.y - margin) / z);
+      }
     }
     await p.waitForTimeout(300);
   };
 
-  // En el deck, alinear #sN .slide-head arriba (~16 px) para que kicker, titular y tarjetas/panel quepan sin recorte.
-  const scrollSlideTop = async (slideHash, margin = 16) => {
+  // En el deck, alinear #sN .slide-head arriba (~12 px) para que kicker, titular y tarjetas/panel quepan en 1920x940 sin recorte.
+  const scrollSlideTop = async (slideHash, margin = 12) => {
     const loc = p.locator(`${slideHash}.step.active .slide-head`).first();
     if ((await loc.count()) === 0) {
       await p.evaluate(() => window.scrollTo(0, 0));
@@ -147,8 +172,8 @@ async function run(h) {
   await scrollCenter("#sec-routes");
   const routesSec = await sbox('section[aria-labelledby="sec-routes"]');
   await hl(routesSec);
-  zoom(routesSec, 1.25, 35);
-  cap("Comparación de rutas", "Wire · Fintech SIMULADA · Belo / COLt");
+  zoom(routesSec, 1.25, 30);
+  cap("Comparación de rutas", "Transferencia bancaria · Fintech SIMULADA · Belo");
 
   await at(W("b4", "fintech"));
   const simRow = await sbox('tr.route-row:has-text("SIMULADA")');
@@ -157,7 +182,7 @@ async function run(h) {
   await at(W("b4", "velo"));
   const beloRow = await sbox('tr.route-row:has-text("Belo")');
   await hl(beloRow);
-  cap("Belo en vivo + TRM diaria", "El ISD es igual · cambia la comisión");
+  cap("Belo en vivo + TRM diaria", "Pesos colombianos digitales · cambia la comisión");
 
   await at(W("b4", "expediente"));
   await hl();
@@ -165,7 +190,7 @@ async function run(h) {
   await scrollCenter("#sec-exp");
   const expSec = await sbox('section[aria-labelledby="sec-exp"]');
   await hl(expSec);
-  zoom(expSec, 1.25, 35);
+  zoom(expSec, 1.25, 30);
   cap("Expediente del pre-vuelo", "DAI y declaración de cambio pendientes");
 
   await at(W("b4", "dai"));
@@ -179,9 +204,9 @@ async function run(h) {
   zoom(null);
   cap("La persona decide", "Elige ruta · confirma · hash en D1");
 
-  await scrollCenter('tr.route-row:has-text("Wire Banco Pichincha")');
+  await scrollCenter('tr.route-row:has-text("Transferencia bancaria")');
   await at(W("b5", "elige"));
-  await click('tr.route-row:has-text("Wire Banco Pichincha")', 550);
+  await click('tr.route-row:has-text("Transferencia bancaria")', 550);
 
   await scrollCenter("#sec-decide");
   await at(W("b5", "confirma"));
@@ -194,14 +219,21 @@ async function run(h) {
     await scrollCenter("#motivo-select");
     await p.selectOption("#motivo-select", "importacion");
     await p.waitForSelector('.status-line:has-text("Listo en")', { state: "visible", timeout: 60000 });
-    await scrollCenter('tr.route-row:has-text("Wire Banco Pichincha")');
-    await click('tr.route-row:has-text("Wire Banco Pichincha")', 400);
+    await scrollCenter('tr.route-row:has-text("Transferencia bancaria")');
+    await click('tr.route-row:has-text("Transferencia bancaria")', 400);
     await scrollCenter("#sec-decide");
     decideEnabled = await p.locator(decideSel).isEnabled();
   }
 
   if (!decideEnabled) {
     log("warn", { beat: "b5", msg: "Decido yo sigue deshabilitado en Caso A; no se registra decisión" });
+  } else if (DRYRUN) {
+    await at(W("b5", "decido"));
+    const decideBtn = await sbox(decideSel);
+    await hl(decideBtn);
+    zoom(decideBtn, 1.35, 40);
+    log("warn", { beat: "b5", msg: "DRYRUN=1: clic en 'Decido yo' omitido" });
+    cap("La persona decide (DRYRUN)", "Clic omitido para no escribir en D1");
   } else {
     await at(W("b5", "decido"));
     await click(decideSel, 500);
@@ -212,42 +244,37 @@ async function run(h) {
     await scrollCenter('section[aria-labelledby="sec-decide"] .banner-ok');
     const okBanner = await sbox('section[aria-labelledby="sec-decide"] .banner-ok');
     await hl(okBanner);
-    zoom(okBanner, 1.45, 45);
+    zoom(okBanner, 1.4, 40);
     cap("Decisión registrada", "Hash encadenado · nunca mueve dinero");
   }
   await endBeat("b5", 0.5);
 
-  // --- b6: Falla cerrado -> Caso B (SIN FUENTE) y Caso C (bloqueo rojo)
-  await beat("b6");
+  // --- b6a: Falla cerrado -> Caso B (SIN FUENTE) con espera recortada
   await hl();
   zoom(null);
+  log("trim", { on: true });
   await scrollCenter('button:has-text("Caso B")');
   await click('button:has-text("Caso B")', 400);
+  await p.waitForTimeout(150);
+
+  const sinFuenteSel = 'section[aria-labelledby="sec-lines"] tr:has-text("SIN FUENTE")';
+  await p.waitForSelector("#sec-lines", { state: "visible", timeout: 60000 });
+  await p.waitForSelector(sinFuenteSel, { state: "visible", timeout: 60000 });
+  await scrollCenter(sinFuenteSel);
+  await p.waitForTimeout(400);
+  log("trim", { on: false });
+  zoom(null);
   await p.waitForTimeout(100);
 
-  await p.waitForSelector('#sec-lines, .banner-error, [role="alert"]', {
-    state: "visible",
-    timeout: 60000,
-  });
-  const sinFuenteSel = 'section[aria-labelledby="sec-lines"] tr:has-text("SIN FUENTE")';
-  const targetBSel =
-    (await p.locator(sinFuenteSel).count()) > 0
-      ? sinFuenteSel
-      : (await p.locator(".banner-error").count()) > 0
-        ? ".banner-error"
-        : '[role="alert"]';
-  await scrollCenter(targetBSel);
-  await at(W("b6", "fuente"));
-  const sinFuenteBox = await sbox(targetBSel);
-  await hl(sinFuenteBox);
-  zoom(sinFuenteBox, 1.2, 45);
+  await beat("b6a");
   cap("Falla cerrado · Caso B", "SIN FUENTE: no calculo · Decido deshabilitado");
-  const bVisibleAt = now();
 
-  await at(W("b6", "decidir"));
-  const waitB1 = bVisibleAt + 1.2 - now();
-  if (waitB1 > 0) await p.waitForTimeout(waitB1 * 1000);
+  await at(W("b6a", "fuente"));
+  const sinFuenteBox = await sbox(sinFuenteSel);
+  await hl(sinFuenteBox);
+  zoom(sinFuenteBox, 1.2, 40);
 
+  await at(W("b6a", "deja"));
   await hl();
   zoom(null);
   const decideBtnSel = 'section[aria-labelledby="sec-decide"] button.primary';
@@ -255,47 +282,127 @@ async function run(h) {
     await scrollCenter("#sec-decide");
     const decideDisabled = await sbox(decideBtnSel);
     await hl(decideDisabled);
-    zoom(decideDisabled, 1.2, 60);
+    zoom(decideDisabled, 1.2, 45);
   }
-  const decideShownAt = now();
-  const waitB2 = Math.max(bVisibleAt + 2.4, decideShownAt + 1.0) - now();
-  if (waitB2 > 0) await p.waitForTimeout(waitB2 * 1000);
+  await endBeat("b6a", 0.6);
 
+  // --- b6b: Falla cerrado -> Caso C (bloqueo rojo) con espera recortada
   await hl();
   zoom(null);
+  log("trim", { on: true });
   await scrollCenter('button:has-text("Caso C")');
   await click('button:has-text("Caso C")', 400);
-  await p.waitForTimeout(100);
+  await p.waitForTimeout(150);
 
-  await p.waitForSelector('.banner-error, [role="alert"]', {
-    state: "visible",
-    timeout: 60000,
-  });
+  await p.waitForFunction(
+    () => {
+      const loading = document.querySelector(".status-line")?.textContent?.includes("Leyendo factura");
+      if (loading) return false;
+      const el = document.querySelector(".banner-error, [role='alert']");
+      if (!el) return false;
+      const style = window.getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+      const txt = (el.textContent || "").trim();
+      return /no coincide|bloquead|total|inconsistente|suma|validaci|error/i.test(txt);
+    },
+    { timeout: 60000 },
+  );
   const errSel = (await p.locator(".banner-error").count()) > 0 ? ".banner-error" : '[role="alert"]';
   await scrollCenter(errSel);
+  await p.waitForTimeout(400);
+  log("trim", { on: false });
+  zoom(null);
+  await p.waitForTimeout(100);
+
+  await beat("b6b");
+  cap("Trampa · Caso C", "Suma inconsistente · factura bloqueada");
+
+  await at(W("b6b", "bloqueada"));
   const errBanner = await sbox(errSel);
   await hl(errBanner);
-  zoom(errBanner, 1.3, 55);
-  cap("Trampa · Caso C", "Suma inconsistente · factura bloqueada");
-  const cVisibleAt = now();
+  zoom(errBanner, 1.3, 45);
+  await endBeat("b6b", 0.2);
+  zoom(null);
+  await endBeat("b6b", 0.8);
 
-  await at(W("b6", "bloqueada"));
-  const waitC = cVisibleAt + 2.4 - now();
-  if (waitC > 0) await p.waitForTimeout(waitC * 1000);
-  await endBeat("b6", 6);
+  // --- Title card entre b6b y b7 (~1,4 s, sin narración)
+  await hl();
+  zoom(null);
+  cap("");
+  await p.setContent(
+    `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #111827; color: #ffffff;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .card {
+    text-align: center;
+    padding: 36px 48px;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    border-top: 5px solid #4338ca;
+    border-radius: 14px;
+    background: rgba(17, 24, 39, 0.96);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    max-width: 760px;
+  }
+  .kicker {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: #818cf8; margin-bottom: 12px;
+  }
+  h1 {
+    margin: 0 0 12px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em;
+    line-height: 1.12; color: #ffffff;
+  }
+  p {
+    margin: 0; font-size: 20px; font-weight: 500; color: #c7d2fe; line-height: 1.35;
+  }
+  .ka {
+    position: fixed; right: 0; bottom: 0; width: 2px; height: 2px;
+    background: #111827; animation: ka 1s linear infinite;
+  }
+  @keyframes ka { 0%{opacity:.02} 50%{opacity:.08} 100%{opacity:.02} }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="kicker">Rumichaca · Transparencia</div>
+    <h1>Jurado · auditoría pública</h1>
+    <p>/jurado — arena, set ciego, cadena de decisiones</p>
+  </div>
+  <div class="ka"></div>
+</body>
+</html>`,
+    { waitUntil: "domcontentloaded" },
+  );
+  await p.waitForTimeout(1400);
+
+  log("trim", { on: true });
+  await go(`${APP}/jurado`);
+  await p.waitForSelector('.headline:has-text("normales")', { state: "visible", timeout: 15000 });
+  await p.waitForSelector("#sec-blind", { state: "visible", timeout: 15000 });
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.waitForTimeout(400);
+  log("trim", { on: false });
+  zoom(null);
+  await p.waitForTimeout(100);
 
   // --- b7: Vista /jurado (auditoría, arena 8/8 · 0/12, set ciego 10/10, costo NO MEDIDO)
   await beat("b7");
   await hl();
   zoom(null);
-  await go(`${APP}/jurado`);
-  await p.waitForSelector('.headline:has-text("normales")', { state: "visible", timeout: 15000 });
   cap("Vista /jurado · Auditoría", "Arena 8/8 · 0/12 trampas · ciego 10/10");
 
   await at(W("b7", "arena"));
   const arenaHeadline = await sbox('.headline:has-text("normales")');
   await hl(arenaHeadline);
-  zoom(arenaHeadline, 1.45, 50);
+  zoom(arenaHeadline, 1.4, 40);
 
   await at(W("b7", "set"));
   await hl();
@@ -307,7 +414,7 @@ async function run(h) {
   });
   const blindHeadline = await sbox('section[aria-labelledby="sec-blind"] .headline');
   await hl(blindHeadline);
-  zoom(blindHeadline, 1.45, 50);
+  zoom(blindHeadline, 1.4, 40);
   cap("Set ciego: 10/10 correctas", "Hash publicado antes de correrlo");
 
   await at(W("b7", "hash"));
@@ -320,7 +427,7 @@ async function run(h) {
   await scrollCenter("#sec-counters");
   const costStat = await sbox('.stat:has-text("Costo por consulta")');
   await hl(costStat);
-  zoom(costStat, 1.5, 50);
+  zoom(costStat, 1.45, 40);
   cap("Costo IA: NO MEDIDO", "Reportado explícitamente en /jurado");
   await endBeat("b7", 0.4);
 

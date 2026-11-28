@@ -3,9 +3,10 @@
   "b1": "Una pyme de Quito le paga diez mil dólares a un proveedor en Colombia. Su banco le dice la comisión del wire: noventa y siete dólares con noventa y seis. Pero nadie le muestra el impuesto a la salida de divisas, ni los papeles que le faltan antes de pagar. Rumichaca es un pre-vuelo de pagos de Ecuador a Colombia: el modelo lee la factura, el código decide.",
   "b2": "En este caso simulado, la resina entra al dos coma cinco por ciento y los envases al cinco. El ISD es trescientos cincuenta dólares, contra quinientos del cinco por ciento plano. Calculado sin exención de mil cuatrocientos cuarenta y seis dólares por quincena, y no verificado con contador.",
   "b3": "Abrimos la demo y elegimos el Caso A. El modelo de Workers AI lee la factura, y el código calcula el ISD línea por línea contra las mil ciento veintitrés subpartidas del acuerdo ministerial. Cada línea muestra su estado y su cita.",
-  "b4": "Abajo, tres rutas: transferencia bancaria, fintech simulada, y Belo con COLt, con precio en vivo y TRM diaria. El ISD es el mismo en todas; cambia la comisión. Y el expediente marca qué documentos faltan, como el DAI y la declaración de cambio.",
+  "b4": "Abajo, tres rutas: transferencia bancaria, fintech simulada, y Belo, con pesos colombianos digitales, con precio en vivo y TRM diaria. El ISD es el mismo en todas; cambia la comisión. Y el expediente marca qué documentos faltan, como el DAI y la declaración de cambio.",
   "b5": "La persona decide. Elige una ruta, confirma que esto no mueve dinero, y pulsa Decido yo. Se registra la decisión con un hash encadenado y se descarga el paquete. Rumichaca nunca mueve dinero.",
-  "b6": "Si falta información, falla cerrado. En el Caso B, una línea queda sin fuente: no calculo, y no deja decidir. En el Caso C, la suma no cuadra y la factura queda bloqueada.",
+  "b6a": "Si falta información, falla cerrado. En el Caso B, una línea queda sin fuente: no calculo, y no deja decidir.",
+  "b6b": "En el Caso C, la suma no cuadra y la factura queda bloqueada.",
   "b7": "En la vista Jurado, cualquiera puede auditar. El veintiocho de noviembre, la arena de veinte casos dio ocho de ocho normales correctas y cero de doce trampas aceptadas. El set ciego de diez facturas, con su hash publicado antes de correrlo, dio diez de diez. El costo de IA por consulta no está medido, y lo decimos.",
   "b8": "Rumichaca: el modelo lee, el código decide, la persona decide. Pruébalo en la URL pública."
 }
