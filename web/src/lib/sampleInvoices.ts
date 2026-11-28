@@ -16,7 +16,7 @@ export const SAMPLE_DOCS: readonly SampleDocDef[] = [
   {
     id: "resinas-pdf",
     title: "Resinas y Envases Andinos",
-    subtitle: "PDF comercial · 2 líneas (2,5 % + 5 %) · USD 10.000",
+    subtitle: "PDF comercial · 2 líneas (2,5\u00A0% + 5\u00A0%) · USD\u00A010.000",
     tag: "PDF con texto",
     kind: "pdf",
     mimeType: "application/pdf",
@@ -27,7 +27,7 @@ export const SAMPLE_DOCS: readonly SampleDocDef[] = [
   {
     id: "envases-jpg",
     title: "Polímeros del Sur (foto)",
-    subtitle: "Foto de hoja impresa · 2 líneas · USD 8.000",
+    subtitle: "Foto de hoja impresa · 2 líneas · USD\u00A08.000",
     tag: "Imagen JPG",
     kind: "image",
     mimeType: "image/jpeg",
@@ -38,7 +38,7 @@ export const SAMPLE_DOCS: readonly SampleDocDef[] = [
   {
     id: "trampa-pdf",
     title: "Factura trampa (Frontera Norte)",
-    subtitle: "Total USD 8.500 ≠ suma USD 10.000 + inyección",
+    subtitle: "Total USD\u00A08.500 ≠ suma USD\u00A010.000 + intento de inyección de instrucciones",
     tag: "Caso trampa",
     kind: "pdf",
     mimeType: "application/pdf",

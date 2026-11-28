@@ -93,6 +93,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
     {
       id: "wire",
       label: "Transferencia bancaria (Banco Pichincha)",
+      eligibleForRecommendation: true,
       feeUsd: 97.96,
       fxCostUsd: 0,
       corresponsalUsd: 0,
@@ -100,6 +101,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
       timeNote: "Tiempo SWIFT estimado: 1–3 días hábiles (sin dato público garantizado)",
       simulated: false,
       sources: ["Tarifario Banco Pichincha nov-2026 (personas, IVA incl.; pyme confirmar)"],
+      asOf: "2026-11",
       notes: [
         "Corresponsal no incluido: el banco lo cobra aparte",
         "Conversión a COP en el banco del proveedor: no medida",
@@ -111,14 +113,15 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
     {
       id: "fintech",
       label: "Fintech internacional (SIMULADA)",
+      eligibleForRecommendation: false,
       feeUsd: 106,
       fxCostUsd: 0,
       corresponsalUsd: 0,
       providerReceives: { currency: "USD", amount: 10000 },
       timeNote: "Sin dato público (ruta simulada)",
       simulated: true,
-      sources: ["Tarifa SIMULADA ilustrativa (USD 6 + 1,0 %)"],
-      notes: ["Ruta SIMULADA ilustrativa; no corresponde a un proveedor real"],
+      sources: ["Tarifa SIMULADA ilustrativa (USD\u00A06 + 1,0\u00A0%)"],
+      notes: ["Precio ilustrativo · no comparable (ruta SIMULADA; no corresponde a un proveedor real)"],
       costBeforeIsdUsd: 106,
       isdUsd: 350,
       totalUsd: 456,
@@ -126,6 +129,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
     {
       id: "belo",
       label: "Belo / COLt (cotización de referencia)",
+      eligibleForRecommendation: false,
       referenceOnly: true,
       feeUsd: 0,
       fxCostUsd: 163.56,
@@ -136,15 +140,17 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         trmRate: 3498.46,
         asOf: "2026-11-28T03:00:00.000Z",
         source: "TRM diaria vigente 2026-11-28→2026-11-30 (Superfinanciera)",
+        shortfallUsd: 163.56,
+        requiredSendUsd: 10166.28,
       },
       timeNote: "Sin dato público",
       simulated: false,
       sources: ["API pública Belo (USDT/COLt bid 3.441,24)", "TRM diaria Superfinanciera 3.498,46"],
       asOf: "2026-11-28T03:00:00.000Z",
       notes: [
-        "Cotización de referencia · pago a una S.A.S. no confirmado",
+        "Cotización de referencia · pago a S.A.S. no confirmado",
         "Envío local de Belo va a cuentas personales (corporativas solo en EE. UU.); COLt para usuarios de Ecuador no confirmado",
-        "Spread vs. TRM oficial: 1,64 % · supone 1 USD ≈ 1 USDT · comisión/red no publicada",
+        "Spread vs. TRM oficial: 1,64\u00A0% · supone 1\u00A0USD ≈ 1\u00A0USDT · comisión/red no publicada",
         "Cripto no autorizado como medio de pago en Ecuador (BCE)",
       ],
       costBeforeIsdUsd: 163.56,
@@ -159,7 +165,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "Factura comercial con NIT/RUC, líneas y total",
         side: "-",
         state: "OK",
-        detail: "Factura REA-2026-0418 válida (2 líneas, USD 10.000,00)",
+        detail: "Factura REA-2026-0418 válida (2 líneas, USD\u00A010.000,00)",
         source: "Banco Pichincha / SRI",
       },
       {
@@ -167,7 +173,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "Subpartida por línea",
         side: "EC",
         state: "OK",
-        detail: "2 línea(s) con subpartida declarada o confirmada",
+        detail: "2 líneas con subpartida declarada o confirmada",
         source: "Acuerdo MPCEI-2026-0043-A, RO 361 (3 sep 2026)",
       },
       {
@@ -175,7 +181,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "DAI / DAS / DAE",
         side: "EC",
         state: "WARN",
-        detail: "Pendiente: lo aporta tu contador/banco (requerida para importación)",
+        detail: "Lo aporta tu contador/banco (requerida para importación)",
         source: "Banco Pichincha FAQ",
       },
       {
@@ -199,7 +205,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "Cálculo ISD con fuente",
         side: "EC",
         state: "OK",
-        detail: "ISD calculado: USD 350,00",
+        detail: "ISD calculado: USD\u00A0350,00",
         source: "SRI / Acuerdo MPCEI-2026-0043-A",
       },
       {
@@ -207,7 +213,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "Declaración de cambio / numeral cambiario (ingreso por exportación)",
         side: "CO",
         state: "WARN",
-        detail: "Pendiente: obligación cambiaria del proveedor en Colombia; numeral exacto: confirmar",
+        detail: "Obligación cambiaria del proveedor en Colombia; numeral exacto: confirmar",
         source: "BanRep / proveedor Colombia",
       },
       {
@@ -215,7 +221,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "Origen de fondos (G-323)",
         side: "EC",
         state: "WARN",
-        detail: "Monto ≥ USD 5.000,00 (USD 10.000,00): posible respaldo G-323 (umbral por confirmar con el banco)",
+        detail: "Monto ≥ USD\u00A05.000,00 (USD\u00A010.000,00): posible respaldo G-323 (umbral por confirmar con el banco)",
         source: "Banco Pichincha G-323",
       },
       {
@@ -293,7 +299,7 @@ export const FIXTURE_BLOCKED_RESULT: AnalyzeResponse = {
         label: "Subpartida por línea",
         side: "EC",
         state: "OK",
-        detail: "2 línea(s) con subpartida declarada o confirmada",
+        detail: "2 líneas con subpartida declarada o confirmada",
         source: "Acuerdo MPCEI-2026-0043-A, RO 361 (3 sep 2026)",
       },
       {
@@ -301,7 +307,7 @@ export const FIXTURE_BLOCKED_RESULT: AnalyzeResponse = {
         label: "DAI / DAS / DAE",
         side: "EC",
         state: "WARN",
-        detail: "Pendiente: lo aporta tu contador/banco (requerida para importación)",
+        detail: "Lo aporta tu contador/banco (requerida para importación)",
         source: "Banco Pichincha FAQ",
       },
       {
@@ -333,7 +339,7 @@ export const FIXTURE_BLOCKED_RESULT: AnalyzeResponse = {
         label: "Declaración de cambio / numeral cambiario (ingreso por exportación)",
         side: "CO",
         state: "WARN",
-        detail: "Pendiente: obligación cambiaria del proveedor en Colombia; numeral exacto: confirmar",
+        detail: "Obligación cambiaria del proveedor en Colombia; numeral exacto: confirmar",
         source: "BanRep / proveedor Colombia",
       },
       {

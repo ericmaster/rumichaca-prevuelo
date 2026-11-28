@@ -46,7 +46,7 @@ describe("expediente", () => {
     expect(calcItem?.detail).not.toMatch(/USD\s*\d/);
   });
 
-  it("marks DAI and motivo as WARN ('pendiente: lo aporta tu contador/banco') when omitted, keeping ready if ISD OK", () => {
+  it("marks DAI as WARN ('lo aporta tu contador/banco') and motivo as optional WARN when omitted, keeping ready if ISD OK", () => {
     const exp = buildExpediente({
       invoice: DEMO_1.invoice,
       isd: calcFor(DEMO_1.invoice),
@@ -56,17 +56,20 @@ describe("expediente", () => {
     expect(exp.ready).toBe(true);
     expect(exp.missing).toEqual([]);
     const facturaItem = exp.items.find((i) => i.id === "factura");
+    const subpartidasItem = exp.items.find((i) => i.id === "subpartidas");
     const daiItem = exp.items.find((i) => i.id === "dai");
     const motivoItem = exp.items.find((i) => i.id === "motivo");
     const isdItem = exp.items.find((i) => i.id === "calculo_isd");
     const g323Item = exp.items.find((i) => i.id === "origen_fondos");
 
-    expect(facturaItem?.detail).toContain("USD 10.000,00");
+    expect(facturaItem?.detail).toContain("USD\u00A010.000,00");
+    expect(subpartidasItem?.detail).toContain("2 líneas");
     expect(daiItem?.state).toBe("WARN");
-    expect(daiItem?.detail.toLowerCase()).toContain("pendiente: lo aporta tu contador/banco");
+    expect(daiItem?.detail).toContain("Lo aporta tu contador/banco");
+    expect(daiItem?.detail).not.toMatch(/^Pendiente:/i);
     expect(motivoItem?.state).toBe("WARN");
-    expect(motivoItem?.detail.toLowerCase()).toContain("pendiente: lo aporta tu contador/banco");
-    expect(isdItem?.detail).toContain("USD 350,00");
+    expect(motivoItem?.detail).toContain("Opcional · elígelo aquí");
+    expect(isdItem?.detail).toContain("USD\u00A0350,00");
     expect(isdItem?.detail).not.toContain("sin exención");
     expect(g323Item?.detail).toContain("umbral por confirmar");
   });

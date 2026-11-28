@@ -239,7 +239,7 @@ export function JuradoPage() {
     <div className="step-section">
       <div className="section-head-row">
         <div>
-          <h1>Evaluación /jurado</h1>
+          <h1>Evaluación para el jurado</h1>
           <p className="subtitle">
             Auditoría pública de guardrails, arena de trampas, set ciego congelado y trazabilidad D1.
           </p>

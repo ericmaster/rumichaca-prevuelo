@@ -1,6 +1,113 @@
-import { useEffect, useRef } from "react";
-import { formatUsd } from "../format";
+import { useEffect, useRef, useState } from "react";
+import { formatDateOnlyEs, formatNumberEs, formatUsd } from "../format";
 import type { ExtractedInvoice, ExtractedInvoiceLine, MotivoEnvio, PreviewDoc } from "../types";
+
+function parseInputNumber(raw: string): number | undefined {
+  const cleaned = raw.trim().replace(/\s+/g, "");
+  if (!cleaned) return undefined;
+  let normalized = cleaned;
+  const hasComma = cleaned.includes(",");
+  const hasDot = cleaned.includes(".");
+  if (hasComma && hasDot) {
+    normalized =
+      cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")
+        ? cleaned.replace(/\./g, "").replace(",", ".")
+        : cleaned.replace(/,/g, "");
+  } else if (hasComma) {
+    normalized = cleaned.replace(",", ".");
+  }
+  const n = Number(normalized);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
+
+function FormattedNumberInput({
+  id,
+  value,
+  decimals,
+  autoDecimals,
+  ariaLabel,
+  disabled,
+  fallbackOnEmpty,
+  onChangeValue,
+}: {
+  id: string;
+  value: number | undefined;
+  decimals: number;
+  autoDecimals?: boolean;
+  ariaLabel?: string;
+  disabled: boolean;
+  fallbackOnEmpty?: number;
+  onChangeValue: (next: number | undefined) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+
+  const displayValue = editing
+    ? draft
+    : value !== undefined && Number.isFinite(value)
+      ? formatNumberEs(
+          value,
+          autoDecimals ? (Number.isInteger(value) ? 0 : Math.min(2, decimals)) : decimals,
+        )
+      : "";
+
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      aria-label={ariaLabel}
+      className="amount num-input"
+      value={displayValue}
+      disabled={disabled}
+      onFocus={() => {
+        setEditing(true);
+        setDraft(value !== undefined && Number.isFinite(value) ? String(value) : "");
+      }}
+      onChange={(e) => {
+        const nextRaw = e.target.value;
+        setDraft(nextRaw);
+        const parsed = parseInputNumber(nextRaw);
+        if (nextRaw.trim() === "") {
+          onChangeValue(fallbackOnEmpty);
+        } else if (parsed !== undefined) {
+          onChangeValue(parsed);
+        }
+      }}
+      onBlur={() => setEditing(false)}
+    />
+  );
+}
+
+function FormattedDateInput({
+  id,
+  value,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  disabled: boolean;
+  onChange: (next: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+
+  const displayValue = editing ? value : value.trim() ? formatDateOnlyEs(value) : "";
+
+  return (
+    <input
+      id={id}
+      type="text"
+      maxLength={30}
+      value={displayValue}
+      placeholder="YYYY-MM-DD"
+      disabled={disabled}
+      onFocus={() => setEditing(true)}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={() => setEditing(false)}
+    />
+  );
+}
 
 interface StepReviewProps {
   invoice: ExtractedInvoice;
@@ -206,7 +313,7 @@ export function StepReview({
                 <span className="muted">Factura Nro.</span>
                 <strong className="mono">{invoice.number ?? "—"}</strong>
                 <span className="muted">
-                  {invoice.date ?? "—"} · {invoice.currency ?? "USD"}
+                  {formatDateOnlyEs(invoice.date)} · {invoice.currency ?? "USD"}
                 </span>
               </div>
               <div className="generated-lines">
@@ -319,15 +426,11 @@ export function StepReview({
 
             <div className="field">
               <label htmlFor="rev-date">Fecha</label>
-              <input
+              <FormattedDateInput
                 id="rev-date"
-                type="text"
-                className="mono"
-                maxLength={30}
                 value={invoice.date ?? ""}
-                placeholder="YYYY-MM-DD"
                 disabled={loading}
-                onChange={(e) => onChangeInvoice({ ...invoice, date: e.target.value })}
+                onChange={(next) => onChangeInvoice({ ...invoice, date: next })}
               />
             </div>
 
@@ -401,21 +504,14 @@ export function StepReview({
                   <label className="mobile-cell-label" htmlFor={`line-qty-${idx}`}>
                     Cant.
                   </label>
-                  <input
+                  <FormattedNumberInput
                     id={`line-qty-${idx}`}
-                    type="number"
-                    inputMode="decimal"
-                    aria-label={`Cantidad línea ${idx + 1}`}
-                    className="amount num-input"
-                    min={0}
-                    step="any"
-                    value={line.quantity ?? ""}
+                    value={line.quantity}
+                    decimals={2}
+                    autoDecimals
+                    ariaLabel={`Cantidad línea ${idx + 1}`}
                     disabled={loading}
-                    onChange={(e) =>
-                      updateLine(idx, {
-                        quantity: e.target.value === "" ? undefined : Number(e.target.value),
-                      })
-                    }
+                    onChangeValue={(next) => updateLine(idx, { quantity: next })}
                   />
                 </div>
 
@@ -423,21 +519,14 @@ export function StepReview({
                   <label className="mobile-cell-label" htmlFor={`line-val-${idx}`}>
                     Valor USD
                   </label>
-                  <input
+                  <FormattedNumberInput
                     id={`line-val-${idx}`}
-                    type="number"
-                    inputMode="decimal"
-                    aria-label={`Valor USD línea ${idx + 1}`}
-                    className="amount num-input"
-                    min={0}
-                    step="0.01"
                     value={Number.isFinite(line.valueUsd) ? line.valueUsd : 0}
+                    decimals={2}
+                    ariaLabel={`Valor USD línea ${idx + 1}`}
                     disabled={loading}
-                    onChange={(e) =>
-                      updateLine(idx, {
-                        valueUsd: e.target.value === "" ? 0 : Number(e.target.value),
-                      })
-                    }
+                    fallbackOnEmpty={0}
+                    onChangeValue={(next) => updateLine(idx, { valueUsd: next ?? 0 })}
                   />
                 </div>
 
@@ -483,19 +572,16 @@ export function StepReview({
           <div className="totals-check-box">
             <div className="field total-field">
               <label htmlFor="rev-total">Total declarado USD</label>
-              <input
+              <FormattedNumberInput
                 id="rev-total"
-                type="number"
-                inputMode="decimal"
-                className="amount num-input"
-                min={0}
-                step="0.01"
                 value={invoice.totalUsd ?? 0}
+                decimals={2}
                 disabled={loading}
-                onChange={(e) =>
+                fallbackOnEmpty={0}
+                onChangeValue={(next) =>
                   onChangeInvoice({
                     ...invoice,
-                    totalUsd: e.target.value === "" ? 0 : Number(e.target.value),
+                    totalUsd: next ?? 0,
                   })
                 }
               />

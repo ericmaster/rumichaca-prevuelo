@@ -52,7 +52,7 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       side: "EC",
       state: allLinesHaveHs ? "OK" : "MISSING",
       detail: allLinesHaveHs
-        ? `${input.isd.perLine.length} línea(s) con subpartida declarada o confirmada`
+        ? `${input.isd.perLine.length} ${input.isd.perLine.length === 1 ? "línea" : "líneas"} con subpartida declarada o confirmada`
         : lineHsIssues.join("; ") || "SIN FUENTE: faltan subpartidas por confirmar",
       source: "Acuerdo MPCEI-2026-0043-A, RO 361 (3 sep 2026)",
     },
@@ -64,8 +64,8 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       detail: dai
         ? `Declaración aduanera registrada: ${dai}`
         : motivo === "importacion"
-          ? "Pendiente: lo aporta tu contador/banco (requerida para importación)"
-          : "Pendiente: lo aporta tu contador/banco (requerida si el motivo es importación)",
+          ? "Lo aporta tu contador/banco (requerida para importación)"
+          : "Lo aporta tu contador/banco (requerida si el motivo es importación)",
       source: "Banco Pichincha FAQ",
     },
     {
@@ -76,7 +76,7 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       detail:
         motivo && MOTIVOS_ENVIO.includes(motivo)
           ? `Motivo seleccionado: ${MOTIVO_LABELS[motivo]}`
-          : "Pendiente: lo aporta tu contador/banco (opcional elegirlo arriba)",
+          : "Opcional · elígelo aquí",
       source: "Banco Pichincha / catálogo SRI",
     },
     {
@@ -107,8 +107,8 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       side: "CO",
       state: "WARN",
       detail: input.cambioDeclarationAcknowledged
-        ? "Pendiente: lo aporta tu contador/banco — proveedor informado de su obligación cambiaria en Colombia; numeral exacto: confirmar"
-        : "Pendiente: lo aporta tu contador/banco — obligación cambiaria del proveedor en Colombia; numeral exacto: confirmar",
+        ? "Lo aporta tu contador/banco — proveedor informado de su obligación cambiaria en Colombia; numeral exacto: confirmar"
+        : "Lo aporta tu contador/banco — obligación cambiaria del proveedor en Colombia; numeral exacto: confirmar",
       source: "BanRep / proveedor Colombia",
     },
     {

@@ -19,9 +19,21 @@ const ROUTE_TIE_ORDER: Record<RouteId, number> = {
 };
 
 export function isEligibleBusinessRoute(
-  route: Pick<RouteQuote, "id" | "unavailable" | "referenceOnly">,
+  route: Pick<
+    RouteQuote,
+    "id" | "unavailable" | "referenceOnly" | "simulated" | "sources" | "asOf" | "costBeforeIsdUsd"
+  >,
 ): boolean {
-  return !route.unavailable && !route.referenceOnly && route.id !== "belo";
+  return (
+    !route.unavailable &&
+    !route.referenceOnly &&
+    !route.simulated &&
+    route.id !== "belo" &&
+    route.costBeforeIsdUsd !== null &&
+    Array.isArray(route.sources) &&
+    route.sources.length > 0 &&
+    Boolean(route.asOf)
+  );
 }
 
 export function routeWire(amountUsd: number, opts: { corresponsalUsd?: number } = {}): RouteQuote {
@@ -43,6 +55,7 @@ export function routeWire(amountUsd: number, opts: { corresponsalUsd?: number } 
   return {
     id: "wire",
     label: tariffsJson.wirePichincha.label,
+    eligibleForRecommendation: true,
     feeUsd,
     fxCostUsd: 0,
     corresponsalUsd,
@@ -64,6 +77,7 @@ export function routeFintechSim(amountUsd: number): RouteQuote {
   return {
     id: "fintech",
     label: tariffsJson.fintechSim.label,
+    eligibleForRecommendation: false,
     feeUsd,
     fxCostUsd: 0,
     corresponsalUsd: 0,
@@ -72,7 +86,7 @@ export function routeFintechSim(amountUsd: number): RouteQuote {
     simulated: tariffsJson.fintechSim.simulated,
     sources: [tariffsJson.fintechSim.source],
     asOf: tariffsJson.asOf,
-    notes: ["ruta SIMULADA ilustrativa; no corresponde a un proveedor real"],
+    notes: ["Precio ilustrativo · no comparable (ruta SIMULADA; no corresponde a un proveedor real)"],
     costBeforeIsdUsd: feeUsd,
   };
 }
@@ -82,7 +96,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
   const bid = opts?.bidUsdtColt;
   const ref = opts?.refRateCopPerUsd;
   const beloLabel = "Belo / COLt (cotización de referencia)";
-  const fixedRefNote = "Cotización de referencia · pago a una S.A.S. no confirmado";
+  const fixedRefNote = "Cotización de referencia · pago a S.A.S. no confirmado";
 
   if (
     typeof bid !== "number" ||
@@ -95,6 +109,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
     return {
       id: "belo",
       label: beloLabel,
+      eligibleForRecommendation: false,
       referenceOnly: true,
       unavailable: true,
       unavailableReason: "SIN FUENTE: falta bid USDT/COLt de Belo o tasa de referencia COP/USD",
@@ -114,6 +129,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
     return {
       id: "belo",
       label: beloLabel,
+      eligibleForRecommendation: false,
       referenceOnly: true,
       unavailable: true,
       unavailableReason: "SIN FUENTE: inconsistencia de fuentes (bid Belo supera la TRM diaria)",
@@ -134,18 +150,24 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
   const refSrc = opts?.refRateSource ?? opts?.refRateLabel ?? "TRM (datos.gov.co 32sa-8pi3)";
   const asOf = opts?.asOf ?? undefined;
   const trmAsOf = opts?.refRateAsOf ?? opts?.asOf ?? null;
+  const providerUsdAmount = round2(providerCop / ref);
+  const shortfallUsd = providerUsdAmount < amountUsd ? round2(amountUsd - providerUsdAmount) : 0;
+  const requiredSendUsd =
+    shortfallUsd > 0 ? round2(amountUsd * (ref / bid)) : round2(amountUsd);
   const providerReceivesUsd = trmAsOf
     ? {
-        amount: round2(providerCop / ref),
+        amount: providerUsdAmount,
         trmRate: ref,
         asOf: trmAsOf,
         source: refSrc,
+        ...(shortfallUsd > 0 ? { shortfallUsd, requiredSendUsd } : {}),
       }
     : null;
 
   return {
     id: "belo",
     label: beloLabel,
+    eligibleForRecommendation: false,
     referenceOnly: true,
     feeUsd: 0,
     fxCostUsd,
@@ -171,7 +193,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
 
 function routeRankBucket(r: ComparedRouteQuote): number {
   if (r.unavailable || r.costBeforeIsdUsd === null) return 2;
-  if (r.referenceOnly || r.id === "belo") return 1;
+  if (!r.eligibleForRecommendation || !isEligibleBusinessRoute(r)) return 1;
   return 0;
 }
 

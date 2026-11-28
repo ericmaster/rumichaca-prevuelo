@@ -302,6 +302,7 @@ const AnalyzeBodySchema = z
     daiNumber: z.string().trim().max(100).nullable().optional(),
     cambioDeclarationAcknowledged: z.boolean().optional(),
     routeId: z.enum(["wire", "fintech", "belo"]).nullable().optional(),
+    refreshPrices: z.boolean().optional(),
     model: z.string().trim().min(1).max(120).optional(),
     mode: z.enum(["live", "demo", "jurado"]).optional(),
   })
@@ -692,8 +693,8 @@ app.post("/api/analyze", async (c) => {
       ),
     );
     const [belo, trm] = await Promise.all([
-      getBelo(Date.now(), c.env?.DB),
-      getTrm(Date.now(), c.env?.DB),
+      getBelo(Date.now(), c.env?.DB, { skipNegativeCache: Boolean(body.refreshPrices) }),
+      getTrm(Date.now(), c.env?.DB, { skipNegativeCache: Boolean(body.refreshPrices) }),
     ]);
     const prices = toAnalyzePrices(belo, trm);
     const result =

@@ -23,15 +23,16 @@ describe("routes", () => {
     expect(w.sources[0]).toContain("pichincha.com");
   });
 
-  it("computes simulated fintech route with simulated: true", () => {
+  it("computes simulated fintech route with simulated: true and eligibleForRecommendation: false", () => {
     const f = routeFintechSim(10000);
     expect(f.simulated).toBe(true);
+    expect(f.eligibleForRecommendation).toBe(false);
     expect(f.feeUsd).toBe(106);
     expect(f.costBeforeIsdUsd).toBe(106);
     expect(f.providerReceives).toEqual({ currency: "USD", amount: 10000 });
   });
 
-  it("computes Belo route fxCost and COP payout, and fails closed when bid is missing", () => {
+  it("computes Belo route fxCost, shortfallUsd, requiredSendUsd, and fails closed when bid is missing", () => {
     const b = routeBelo(10000, {
       bidUsdtColt: 3441.24,
       refRateCopPerUsd: 3498.46,
@@ -40,6 +41,7 @@ describe("routes", () => {
     });
 
     expect(b.label).toBe("Belo / COLt (cotización de referencia)");
+    expect(b.eligibleForRecommendation).toBe(false);
     expect(b.referenceOnly).toBe(true);
     expect(b.unavailable).toBeUndefined();
     expect(b.fxCostUsd).not.toBeNull();
@@ -50,19 +52,23 @@ describe("routes", () => {
       trmRate: 3498.46,
       asOf: "2026-11-27T19:00:00-05:00",
       source: "TRM Superfinanciera",
+      shortfallUsd: 163.56,
+      requiredSendUsd: 10166.28,
     });
-    expect(b.notes.some((n) => n.includes("Cotización de referencia · pago a una S.A.S. no confirmado"))).toBe(true);
+    expect(b.notes.some((n) => n.includes("Cotización de referencia · pago a S.A.S. no confirmado"))).toBe(true);
     expect(b.notes.some((n) => n.includes("estimado: comisión/red no publicada"))).toBe(true);
     expect(b.notes.some((n) => n.includes("1 USD ≈ 1 USDT"))).toBe(true);
     expect(b.asOf).toBe("2026-11-27T19:00:00-05:00");
 
     const missing = routeBelo(10000, { refRateCopPerUsd: 3498.46 });
     expect(missing.unavailable).toBe(true);
+    expect(missing.eligibleForRecommendation).toBe(false);
     expect(missing.costBeforeIsdUsd).toBeNull();
     expect(missing.providerReceives).toBeNull();
 
     const inverted = routeBelo(10000, { bidUsdtColt: 3700, refRateCopPerUsd: 3600 });
     expect(inverted.unavailable).toBe(true);
+    expect(inverted.eligibleForRecommendation).toBe(false);
     expect(inverted.costBeforeIsdUsd).toBeNull();
     expect(inverted.unavailableReason).toContain("inconsistencia");
   });
@@ -77,6 +83,9 @@ describe("routes", () => {
     });
 
     expect(withIsd.map((r) => r.id)).toEqual(["wire", "fintech", "belo"]);
+    expect(withIsd[0].eligibleForRecommendation).toBe(true);
+    expect(withIsd[1].eligibleForRecommendation).toBe(false);
+    expect(withIsd[2].eligibleForRecommendation).toBe(false);
     expect(withIsd[0].totalUsd).toBe(447.96);
     expect(withIsd[1].totalUsd).toBe(456);
     expect(Math.abs((withIsd[2].totalUsd ?? 0) - 513.56)).toBeLessThanOrEqual(0.01);
@@ -96,8 +105,8 @@ describe("routes", () => {
     }
   });
 
-  it("excludes Belo (referenceOnly) from cheapest ranking even if fxCostUsd is lower than wire", () => {
-    const compared = compareRoutes(10000, 350, {
+  it("ranks only real sourced eligible routes first (wire before fintech & belo even at $8.000)", () => {
+    const at8k = compareRoutes(8000, 200, {
       belo: {
         bidUsdtColt: 3495,
         refRateCopPerUsd: 3500,
@@ -105,9 +114,17 @@ describe("routes", () => {
       },
     });
 
-    expect(compared.map((r) => r.id)).toEqual(["wire", "fintech", "belo"]);
-    expect(isEligibleBusinessRoute(compared[0])).toBe(true);
-    expect(isEligibleBusinessRoute(compared[1])).toBe(true);
-    expect(isEligibleBusinessRoute(compared[2])).toBe(false);
+    // At $8.000: wire fee=97.96, fintech fee=86.00, belo fxCost≈11.43,
+    // yet wire MUST remain first because fintech (simulated) and belo (referenceOnly) are not eligible.
+    expect(at8k[0].id).toBe("wire");
+    expect(at8k[0].eligibleForRecommendation).toBe(true);
+    expect(isEligibleBusinessRoute(at8k[0])).toBe(true);
+
+    const fintech = at8k.find((r) => r.id === "fintech")!;
+    const belo = at8k.find((r) => r.id === "belo")!;
+    expect(fintech.eligibleForRecommendation).toBe(false);
+    expect(isEligibleBusinessRoute(fintech)).toBe(false);
+    expect(belo.eligibleForRecommendation).toBe(false);
+    expect(isEligibleBusinessRoute(belo)).toBe(false);
   });
 });

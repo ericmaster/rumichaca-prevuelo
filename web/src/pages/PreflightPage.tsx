@@ -42,10 +42,15 @@ function detectMime(file: File): "application/pdf" | "image/jpeg" | "image/png" 
   return null;
 }
 
+export function isRouteEligible(route: RouteQuote): boolean {
+  if (typeof route.eligibleForRecommendation === "boolean") {
+    return route.eligibleForRecommendation && !route.unavailable;
+  }
+  return !route.unavailable && !route.referenceOnly && !route.simulated && route.id !== "belo";
+}
+
 export function pickCheapestEligibleRoute(routes: readonly RouteQuote[]): RouteId | null {
-  const eligible = routes.filter(
-    (r) => !r.unavailable && !r.referenceOnly && r.id !== "belo" && r.totalUsd !== null,
-  );
+  const eligible = routes.filter((r) => isRouteEligible(r) && r.totalUsd !== null);
   if (eligible.length === 0) return null;
   const sorted = [...eligible].sort((a, b) => (a.totalUsd ?? Infinity) - (b.totalUsd ?? Infinity));
   return sorted[0].id;
@@ -300,6 +305,7 @@ export function PreflightPage() {
     nextConfirmations: Record<string, string>;
     nextUserEdited: boolean;
     advanceStep: boolean;
+    refreshPrices?: boolean;
   }) {
     if (!opts.nextInvoice.supplier.name.trim() || !opts.nextInvoice.buyer.name.trim()) {
       setAnalyzeError("Completa el nombre del proveedor y del comprador antes de continuar.");
@@ -356,6 +362,7 @@ export function PreflightPage() {
           ...(Object.keys(opts.nextConfirmations).length > 0
             ? { confirmations: opts.nextConfirmations }
             : {}),
+          ...(opts.refreshPrices ? { refreshPrices: true } : {}),
         }),
       });
       const data = await res.json();
@@ -557,6 +564,19 @@ export function PreflightPage() {
             }
           }}
           onSelectRoute={(r) => setSelectedRoute(r)}
+          onRetryPrices={() => {
+            if (invoice) {
+              void runStructuredAnalyze({
+                nextInvoice: invoice,
+                nextExemption: exemption,
+                nextMotivo: motivo,
+                nextConfirmations: confirmations,
+                nextUserEdited: userEdited,
+                advanceStep: false,
+                refreshPrices: true,
+              });
+            }
+          }}
           onBackToReview={() => goToStep(2)}
           onContinueToDecision={() => {
             if (selectedRoute && selectedRoute !== "belo") goToStep(4);

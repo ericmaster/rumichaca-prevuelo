@@ -125,11 +125,14 @@ export interface RouteUsdEquivalent {
   trmRate: number;
   asOf: string | null;
   source: string;
+  shortfallUsd?: number;
+  requiredSendUsd?: number;
 }
 
 export interface RouteQuote {
   id: RouteId;
   label: string;
+  eligibleForRecommendation: boolean;
   referenceOnly?: boolean;
   unavailable?: boolean;
   unavailableReason?: string;

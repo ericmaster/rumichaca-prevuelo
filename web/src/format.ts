@@ -23,19 +23,19 @@ export function formatNumberEs(n: number, decimals = 2): string {
 
 export function formatUsd(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  return `USD ${formatNumberEs(n, 2)}`;
+  return `USD\u00A0${formatNumberEs(n, 2)}`;
 }
 
 export function formatCop(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  return `COP ${formatNumberEs(Math.round(n), 0)}`;
+  return `COP\u00A0${formatNumberEs(Math.round(n), 0)}`;
 }
 
 export function formatPct(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";
   const rounded = Math.round(n * 100) / 100;
   const str = Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(".", ",");
-  return `${str} %`;
+  return `${str}\u00A0%`;
 }
 
 export function formatHs(hs: string | null | undefined): string {
@@ -49,12 +49,12 @@ export function formatHs(hs: string | null | undefined): string {
 
 export function formatSec(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return "No medido";
-  return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+  return `${(ms / 1000).toFixed(1).replace(".", ",")}\u00A0s`;
 }
 
 export function formatMs(ms: number | null | undefined): string {
   if (ms === null || ms === undefined || !Number.isFinite(ms)) return "No medido";
-  return `${formatNumberEs(Math.round(ms), 0)} ms`;
+  return `${formatNumberEs(Math.round(ms), 0)}\u00A0ms`;
 }
 
 export function formatDateTimeEs(msOrIso: number | string | null | undefined): string {

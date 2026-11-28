@@ -137,10 +137,11 @@ async function cached<T>(opts: {
   source: string;
   now: number;
   db?: D1Like | null;
+  skipNegativeCache?: boolean;
   fetcher: () => Promise<T>;
   isStaleValid: (data: T, fetchedAt: number, now: number) => boolean;
 }): Promise<Stamped<T>> {
-  const { key, source, now, db, fetcher, isStaleValid } = opts;
+  const { key, source, now, db, skipNegativeCache, fetcher, isStaleValid } = opts;
 
   const hit = mem[key] as CacheEntry<T> | undefined;
   if (hit && now >= hit.at && now - hit.at < FRESH_MS) {
@@ -182,7 +183,7 @@ async function cached<T>(opts: {
   }
 
   const neg = negCache[key];
-  if (neg && now >= neg.at && now - neg.at < NEGATIVE_CACHE_MS) {
+  if (!skipNegativeCache && neg && now >= neg.at && now - neg.at < NEGATIVE_CACHE_MS) {
     return resolveStaleFallback(neg.error);
   }
 
@@ -221,17 +222,28 @@ async function cached<T>(opts: {
 }
 
 async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { accept: "application/json" } });
+  const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+    ? AbortSignal.timeout(6000)
+    : undefined;
+  const res = await fetch(url, {
+    headers: { accept: "application/json" },
+    ...(signal ? { signal } : {}),
+  });
   if (!res.ok) throw new Error(`${new URL(url).host} HTTP ${res.status}`);
   return res.json();
 }
 
-export function getBelo(now = Date.now(), db?: D1Like | null) {
+export function getBelo(
+  now = Date.now(),
+  db?: D1Like | null,
+  opts?: { skipNegativeCache?: boolean },
+) {
   return cached<Record<string, BeloPair>>({
     key: "belo",
     source: BELO_URL,
     now,
     db,
+    skipNegativeCache: opts?.skipNegativeCache,
     fetcher: async () =>
       parseBelo(await getJson(BELO_URL), ["USDT/COLt", "USDC/COLt", "USD/USDT"]),
     isStaleValid: (_data, fetchedAt, curNow) =>
@@ -239,12 +251,17 @@ export function getBelo(now = Date.now(), db?: D1Like | null) {
   });
 }
 
-export function getTrm(now = Date.now(), db?: D1Like | null) {
+export function getTrm(
+  now = Date.now(),
+  db?: D1Like | null,
+  opts?: { skipNegativeCache?: boolean },
+) {
   return cached<TrmData>({
     key: "trm",
     source: TRM_URL,
     now,
     db,
+    skipNegativeCache: opts?.skipNegativeCache,
     fetcher: async () => {
       const rows = (await getJson(TRM_URL)) as TrmRow[];
       const t = pickTrm(rows, bogotaYmd(now));

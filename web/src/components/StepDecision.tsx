@@ -45,6 +45,12 @@ export function StepDecision({
 }: StepDecisionProps) {
   const route = result.routes.find((r) => r.id === selectedRoute) ?? null;
   const isRefOnlyRoute = Boolean(route?.referenceOnly || selectedRoute === "belo");
+  const isRouteEligible = Boolean(
+    route &&
+      (typeof route.eligibleForRecommendation === "boolean"
+        ? route.eligibleForRecommendation && !route.unavailable
+        : !route.unavailable && !route.referenceOnly && !route.simulated && route.id !== "belo"),
+  );
   const canDecide =
     result.status === "READY" &&
     Boolean(result.expediente?.ready) &&
@@ -56,8 +62,12 @@ export function StepDecision({
     !decision;
 
   const isdLabel = result.isd?.exemptionApplied
-    ? "ISD (con exención estimada)"
-    : "ISD (sin exención, caso conservador)";
+    ? "ISD estimado (con exención)"
+    : "ISD estimado";
+
+  const linesTotalUsd =
+    result.extraction?.totalUsd ??
+    result.lines.reduce((sum, l) => sum + (Number.isFinite(l.valueUsd) ? l.valueUsd : 0), 0);
 
   return (
     <section className="step-section" aria-labelledby="decision-title">
@@ -80,7 +90,7 @@ export function StepDecision({
 
       {isRefOnlyRoute && (
         <div className="banner-block" role="alert">
-          Belo / COLt es solo cotización de referencia (envío local a cuentas personales; pago a S.A.S. no confirmado). Vuelve al pre-vuelo y elige Transferencia bancaria o Fintech.
+          Belo / COLt es solo cotización de referencia (envío local a cuentas personales; pago a S.A.S. no confirmado). Vuelve al pre-vuelo y elige Transferencia bancaria.
         </div>
       )}
 
@@ -89,6 +99,11 @@ export function StepDecision({
           <div className="metric-box">
             <span className="muted">Ruta elegida</span>
             <strong>{route?.label ?? ROUTE_SHORT_NAME[selectedRoute]}</strong>
+            {!isRouteEligible && (
+              <span className="route-illustrative-warn">
+                Ruta ilustrativa: no usar para pagar
+              </span>
+            )}
           </div>
           <div className="metric-box">
             <span className="muted">{isdLabel}</span>
@@ -109,9 +124,6 @@ export function StepDecision({
             </strong>
           </div>
         </div>
-        <p className="cite-small">
-          Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.
-        </p>
       </div>
 
       {!decision ? (
@@ -227,9 +239,16 @@ export function StepDecision({
           <tbody>
             <tr>
               <th>Ruta elegida</th>
-              <td>{route?.label ?? ROUTE_SHORT_NAME[selectedRoute]}</td>
-              <th>Proveedor recibe</th>
               <td>
+                {route?.label ?? ROUTE_SHORT_NAME[selectedRoute]}
+                {!isRouteEligible && (
+                  <div className="print-illustrative-warn">
+                    Ruta ilustrativa: no usar para pagar
+                  </div>
+                )}
+              </td>
+              <th>Proveedor recibe</th>
+              <td className="amount">
                 {route?.providerReceives
                   ? route.providerReceives.currency === "COP"
                     ? formatCop(route.providerReceives.amount)
@@ -239,9 +258,9 @@ export function StepDecision({
             </tr>
             <tr>
               <th>ISD estimado</th>
-              <td>{formatUsd(result.isd?.totalIsdUsd)}</td>
+              <td className="amount">{formatUsd(result.isd?.totalIsdUsd)}</td>
               <th>Costo total (ruta + ISD)</th>
-              <td>{formatUsd(route?.totalUsd)}</td>
+              <td className="amount">{formatUsd(route?.totalUsd)}</td>
             </tr>
           </tbody>
         </table>
@@ -264,15 +283,29 @@ export function StepDecision({
               return (
                 <tr key={l.index}>
                   <td>{l.description}</td>
-                  <td className="num">{formatUsd(l.valueUsd)}</td>
-                  <td className="mono">{formatHs(l.hs)}</td>
-                  <td>{formatPct(l.ratePct)}</td>
-                  <td className="num">{formatUsd(lc?.isdUsd)}</td>
+                  <td className="num amount">{formatUsd(l.valueUsd)}</td>
+                  <td className="amount nowrap">{formatHs(l.hs)}</td>
+                  <td className="amount nowrap">{formatPct(l.ratePct)}</td>
+                  <td className="num amount">{formatUsd(lc?.isdUsd)}</td>
                   <td>{l.source}</td>
                 </tr>
               );
             })}
           </tbody>
+          <tfoot>
+            <tr className="print-total-row">
+              <th>Total</th>
+              <td className="num amount">
+                <strong>{formatUsd(linesTotalUsd)}</strong>
+              </td>
+              <td />
+              <td />
+              <td className="num amount">
+                <strong>{formatUsd(result.isd?.totalIsdUsd)}</strong>
+              </td>
+              <td />
+            </tr>
+          </tfoot>
         </table>
 
         {result.expediente && (
@@ -290,11 +323,25 @@ export function StepDecision({
               <tbody>
                 {result.expediente.items.map((item) => (
                   <tr key={item.id}>
-                    <td>{item.side === "-" ? "General" : item.side}</td>
-                    <td>{item.label}</td>
-                    <td>{item.state === "OK" ? "Listo" : item.state === "WARN" ? "Pendiente" : "Faltante"}</td>
                     <td>
-                      {item.detail} ({item.source})
+                      {item.side === "EC"
+                        ? "Ecuador"
+                        : item.side === "CO"
+                          ? "Colombia"
+                          : "General"}
+                    </td>
+                    <td>{item.label}</td>
+                    <td>
+                      {item.state === "OK"
+                        ? "Listo"
+                        : item.id === "motivo" && item.state === "WARN"
+                          ? "Opcional"
+                          : item.state === "WARN"
+                            ? "Pendiente"
+                            : "Faltante"}
+                    </td>
+                    <td>
+                      {item.detail.replace(/^Pendiente:\s*/i, "")} ({item.source})
                     </td>
                   </tr>
                 ))}

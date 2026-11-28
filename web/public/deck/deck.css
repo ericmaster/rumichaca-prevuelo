@@ -146,10 +146,8 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  font-size: clamp(0.78rem, 1.2vw, 0.96rem);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--accent);
 }
 
@@ -163,15 +161,14 @@ body {
 }
 
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
   color: var(--ink);
   background: var(--sim-bg);
-  border: 1px dashed var(--sim-line);
-  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--sim-line);
+  padding: 3px 9px;
   border-radius: 6px;
 }
 
@@ -244,9 +241,9 @@ h3 {
 }
 
 .caveat-strong {
-  color: var(--danger);
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: #B4CFC3;
 }
 
 .stats-grid {
@@ -511,7 +508,8 @@ body.show-notes .notes {
 }
 
 .slide-counter {
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--muted);

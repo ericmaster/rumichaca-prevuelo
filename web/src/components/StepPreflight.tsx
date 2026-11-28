@@ -9,7 +9,14 @@ import {
   formatUsd,
   secondsAgo,
 } from "../format";
-import type { AnalyzeResponse, AnalyzedLine, ExpedienteItem, MotivoEnvio, RouteId } from "../types";
+import type {
+  AnalyzeResponse,
+  AnalyzedLine,
+  ExpedienteItem,
+  MotivoEnvio,
+  RouteId,
+  RouteQuote,
+} from "../types";
 
 interface StepPreflightProps {
   result: AnalyzeResponse;
@@ -21,6 +28,7 @@ interface StepPreflightProps {
   onChangeMotivo: (next: MotivoEnvio | "") => void;
   onConfirmHs: (line: AnalyzedLine, hs: string) => void;
   onSelectRoute: (route: RouteId) => void;
+  onRetryPrices: () => void;
   onBackToReview: () => void;
   onContinueToDecision: () => void;
 }
@@ -30,6 +38,13 @@ const ROUTE_SHORT_LABEL: Record<RouteId, string> = {
   fintech: "Fintech internacional (SIMULADA)",
   belo: "Belo / COLt (cotización de referencia)",
 };
+
+function isRouteEligible(route: RouteQuote): boolean {
+  if (typeof route.eligibleForRecommendation === "boolean") {
+    return route.eligibleForRecommendation && !route.unavailable;
+  }
+  return !route.unavailable && !route.referenceOnly && !route.simulated && route.id !== "belo";
+}
 
 function statusBadgeMeta(status: AnalyzeResponse["status"]): { label: string; cls: string } {
   if (status === "READY") return { label: "Listo para decidir", cls: "badge-ok" };
@@ -42,7 +57,7 @@ function lineStatusInfo(line: AnalyzedLine): { label: string; dotCls: string } {
     return { label: `Listada ${formatPct(line.ratePct)}`, dotCls: "dot-ok" };
   }
   if (line.status === "NO_LISTADA") {
-    return { label: "No listada 5 %", dotCls: "dot-neutral" };
+    return { label: "No listada 5\u00A0%", dotCls: "dot-neutral" };
   }
   if (line.status === "PROPUESTA") {
     return { label: "Propuesta por confirmar", dotCls: "dot-warn" };
@@ -55,10 +70,10 @@ function lineStatusInfo(line: AnalyzedLine): { label: string; dotCls: string } {
 
 function conciseLineSource(line: AnalyzedLine): string {
   if (line.status === "LISTADA") {
-    return "Acuerdo MPCEI-2026-0043-A";
+    return "Acuerdo 0043-A";
   }
   if (line.status === "NO_LISTADA") {
-    return "SRI: tarifa general 5 %";
+    return "SRI: tarifa general 5\u00A0%";
   }
   if (line.status === "PROPUESTA") {
     return "Propuesta de subpartida pendiente de confirmar";
@@ -76,14 +91,14 @@ function buildPymeIsdSentence(result: AnalyzeResponse): string | null {
   const parts: string[] = [];
   if (listed25 > 0) {
     parts.push(
-      `${listed25} ${listed25 === 1 ? "línea paga" : "líneas pagan"} 2,5 % porque está en el listado oficial`,
+      `${listed25} ${listed25 === 1 ? "línea paga" : "líneas pagan"} 2,5\u00A0% porque está en el listado oficial`,
     );
   }
   if (listed0 > 0) {
-    parts.push(`${listed0} ${listed0 === 1 ? "línea paga" : "líneas pagan"} 0 %`);
+    parts.push(`${listed0} ${listed0 === 1 ? "línea paga" : "líneas pagan"} 0\u00A0%`);
   }
   if (general5 > 0) {
-    parts.push(`${general5} ${general5 === 1 ? "paga" : "pagan"} 5 % general`);
+    parts.push(`${general5} ${general5 === 1 ? "paga" : "pagan"} 5\u00A0% general`);
   }
 
   const base = `Pagarás ${formatUsd(result.isd.totalIsdUsd)} de ISD.`;
@@ -96,12 +111,28 @@ function confidenceLabel(c: "high" | "medium" | "low"): string {
   return "confianza baja";
 }
 
-function ExpedienteIcon({ state }: { state: "OK" | "WARN" | "MISSING" }) {
+function ExpedienteIcon({
+  state,
+  optional,
+}: {
+  state: "OK" | "WARN" | "MISSING";
+  optional?: boolean;
+}) {
   if (state === "OK") {
     return (
       <span className="exp-icon exp-ok" aria-label="Completo">
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    );
+  }
+  if (optional) {
+    return (
+      <span className="exp-icon exp-optional" aria-label="Opcional">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M5.5 8H10.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       </span>
     );
@@ -135,6 +166,7 @@ export function StepPreflight({
   onChangeMotivo,
   onConfirmHs,
   onSelectRoute,
+  onRetryPrices,
   onBackToReview,
   onContinueToDecision,
 }: StepPreflightProps) {
@@ -150,6 +182,7 @@ export function StepPreflight({
   const activeRouteIsRefOnly = Boolean(
     activeRoute && (activeRoute.referenceOnly || activeRoute.id === "belo"),
   );
+  const activeRouteIsEligible = Boolean(activeRoute && isRouteEligible(activeRoute));
   const expedienteReady = Boolean(result.expediente?.ready);
   const canContinue =
     result.status === "READY" &&
@@ -159,10 +192,8 @@ export function StepPreflight({
     !activeRouteIsRefOnly &&
     !loading;
 
-  const eligibleRoutes = result.routes.filter(
-    (r) => !r.unavailable && !r.referenceOnly && r.id !== "belo" && r.totalUsd !== null,
-  );
-  const cheapestRoute =
+  const eligibleRoutes = result.routes.filter((r) => isRouteEligible(r) && r.totalUsd !== null);
+  const recommendedRoute =
     eligibleRoutes.length > 0
       ? [...eligibleRoutes].sort((a, b) => (a.totalUsd ?? Infinity) - (b.totalUsd ?? Infinity))[0]
       : null;
@@ -178,7 +209,7 @@ export function StepPreflight({
   const okItems = expItems.filter((i) => i.state === "OK");
   const pendingItems = expItems.filter((i) => i.state !== "OK");
   const okCount = okItems.length;
-  const pendingCount = pendingItems.length;
+  const pendingCount = pendingItems.filter((i) => !(i.id === "motivo" && i.state === "WARN")).length;
   const okLabel = `${okCount} ${okCount === 1 ? "listo" : "listos"}`;
   const pendingLabel = `${pendingCount} ${pendingCount === 1 ? "pendiente" : "pendientes"}`;
   const groupedPending: Array<{ title: string; items: ExpedienteItem[] }> = [
@@ -188,9 +219,10 @@ export function StepPreflight({
   ].filter((g) => g.items.length > 0);
 
   function renderChecklistItem(item: ExpedienteItem) {
+    const isOptionalMotivo = item.id === "motivo" && item.state === "WARN";
     return (
       <li key={item.id} className={`checklist-item state-${item.state.toLowerCase()}`}>
-        <ExpedienteIcon state={item.state} />
+        <ExpedienteIcon state={item.state} optional={isOptionalMotivo} />
         <div className="checklist-body">
           <div className="checklist-title-row">
             <span className="checklist-label-wrap">
@@ -290,11 +322,11 @@ export function StepPreflight({
 
                 {pymeIsdText && <p className="isd-pyme-copy">{pymeIsdText}</p>}
 
-                {!isBlocked && result.isd.totalIsdUsd !== null && cheapestRoute && (
+                {!isBlocked && result.isd.totalIsdUsd !== null && recommendedRoute && (
                   <p className="answer-line">
-                    Ruta más barata: <strong>{ROUTE_SHORT_LABEL[cheapestRoute.id]}</strong> —{" "}
-                    <strong className="amount">{formatUsd(cheapestRoute.totalUsd)}</strong> en total
-                    (comisión + ISD)
+                    Ruta con precio verificado: <strong>{recommendedRoute.label}</strong> —{" "}
+                    <strong className="amount">{formatUsd(recommendedRoute.totalUsd)}</strong> en total
+                    (comisión + ISD). Las otras dos son referencia.
                   </p>
                 )}
               </div>
@@ -302,12 +334,12 @@ export function StepPreflight({
               <div className="isd-hero-side">
                 {!isBlocked && isdDiffVs5 !== null && (
                   <div className="metric-box">
-                    <span className="muted">Peor caso 5 % plano</span>
+                    <span className="muted">Peor caso 5{"\u00A0"}% plano</span>
                     <strong className="amount">{formatUsd(result.isd.worstCase5pctUsd)}</strong>
                     {isdDiffVs5 > 0 && (
                       <span className="status-inline status-ok">
                         <span className="status-dot" aria-hidden="true" />
-                        Diferencia vs. 5 % plano: {formatUsd(isdDiffVs5)}
+                        Diferencia vs. 5{"\u00A0"}% plano: {formatUsd(isdDiffVs5)}
                       </span>
                     )}
                   </div>
@@ -373,7 +405,22 @@ export function StepPreflight({
                               <span className={`status-dot ${status.dotCls}`} aria-hidden="true" />
                               <strong>{status.label}</strong>
                             </span>
-                            <span className="cite">{conciseLineSource(line)}</span>
+                            <span className="cite">
+                              {line.status === "LISTADA" ? (
+                                <span className="nowrap">
+                                  {conciseLineSource(line)}{" "}
+                                  <span
+                                    className="info-tip"
+                                    title={line.source}
+                                    aria-label={line.source}
+                                  >
+                                    ⓘ
+                                  </span>
+                                </span>
+                              ) : (
+                                conciseLineSource(line)
+                              )}
+                            </span>
 
                             {line.status === "PROPUESTA" && line.proposals && line.proposals.length > 0 && (
                               <div className="proposal-list">
@@ -479,9 +526,19 @@ export function StepPreflight({
                 <div className="routes-list" role="radiogroup" aria-label="Rutas de pago disponibles">
                   {result.routes.map((route) => {
                     const isSelected = selectedRoute === route.id;
-                    const isCheapest = cheapestRoute?.id === route.id;
+                    const isEligible = isRouteEligible(route);
+                    const isRecommended = recommendedRoute?.id === route.id;
                     const isBeloRef = Boolean(route.referenceOnly || route.id === "belo");
+                    const isFintechSim = route.id === "fintech" || Boolean(route.simulated);
                     const beloAge = secondsAgo(result.asOf.belo?.asOf);
+                    const beloAgeMin =
+                      beloAge !== null ? Math.max(1, Math.round(beloAge / 60)) : null;
+                    const beloShortfall = route.providerReceivesUsd?.shortfallUsd ?? 0;
+                    const invoiceTotalUsd =
+                      result.extraction?.totalUsd ??
+                      (route.providerReceivesUsd
+                        ? Math.round((route.providerReceivesUsd.amount + beloShortfall) * 100) / 100
+                        : null);
                     const detailNotes = [
                       ...(!route.unavailable && route.costBeforeIsdUsd !== null
                         ? [
@@ -492,19 +549,23 @@ export function StepPreflight({
                         ? [
                             `${
                               result.asOf.belo?.stale
-                                ? `Belo en caché (stale, hace ${beloAge ?? "?"} s)`
-                                : `Belo precio en vivo hace ${beloAge ?? 0} s`
+                                ? `Cotización de hace ${beloAgeMin ?? 1}\u00A0min`
+                                : `Belo precio en vivo hace ${beloAge ?? 0}\u00A0s`
                             } · TRM diaria ${result.asOf.trm?.desde ?? ""}→${result.asOf.trm?.hasta ?? ""}`,
                           ]
                         : []),
-                      ...route.notes.filter((n) => !n.startsWith("Cotización de referencia")),
+                      ...route.notes.filter(
+                        (n) =>
+                          !n.startsWith("Cotización de referencia") &&
+                          !n.startsWith("Precio ilustrativo"),
+                      ),
                       route.timeNote,
                     ];
 
                     return (
                       <label
                         key={route.id}
-                        className={`route-card ${route.unavailable ? "unavailable" : ""} ${isSelected ? "selected" : ""} ${isBeloRef ? "is-reference" : ""}`}
+                        className={`route-card ${route.unavailable ? "unavailable" : ""} ${isSelected ? "selected" : ""} ${!isEligible && !route.unavailable ? "is-non-eligible" : ""}`}
                       >
                         <div className="route-card-top">
                           <div className="route-card-left">
@@ -518,7 +579,9 @@ export function StepPreflight({
                             />
                             <div className="route-card-name-wrap">
                               <span className="route-card-name">{route.label}</span>
-                              {isCheapest && <span className="badge badge-ok">Más barata</span>}
+                              {isRecommended && (
+                                <span className="badge badge-ok">Precio con fuente</span>
+                              )}
                             </div>
                           </div>
 
@@ -563,6 +626,23 @@ export function StepPreflight({
                                 )}
                               </span>
                             )}
+                            {route.providerReceivesUsd?.asOf && beloShortfall > 0 && (
+                              <span className="route-shortfall-warn">
+                                No cubre la factura: faltan ≈{" "}
+                                <span className="amount">{formatUsd(beloShortfall)}</span>
+                                {route.providerReceivesUsd.requiredSendUsd &&
+                                invoiceTotalUsd !== null ? (
+                                  <>
+                                    {" · "}Para que reciba{" "}
+                                    <span className="amount">{formatUsd(invoiceTotalUsd)}</span>{" "}
+                                    completos, enviarías ≈{" "}
+                                    <span className="amount">
+                                      {formatUsd(route.providerReceivesUsd.requiredSendUsd)}
+                                    </span>
+                                  </>
+                                ) : null}
+                              </span>
+                            )}
                           </div>
                           {!route.unavailable && route.costBeforeIsdUsd !== null && (
                             <span className="muted route-card-breakdown">
@@ -573,20 +653,52 @@ export function StepPreflight({
                           )}
                         </div>
 
-                        {isBeloRef && (
-                          <div className="route-ref-fixed">
-                            Cotización de referencia · pago a una S.A.S. no confirmado
+                        {isFintechSim && !route.unavailable && (
+                          <div className="route-ref-fixed is-illustrative">
+                            Precio ilustrativo · no comparable
                           </div>
                         )}
 
-                        {isBeloRef && isSelected && (
+                        {isBeloRef && !route.unavailable && (
+                          <div className="route-ref-fixed">
+                            Cotización de referencia · pago a S.A.S. no confirmado
+                            {result.asOf.belo?.stale && beloAgeMin !== null
+                              ? ` · Cotización de hace ${beloAgeMin}\u00A0min`
+                              : ""}
+                          </div>
+                        )}
+
+                        {isBeloRef && isSelected && !route.unavailable && (
                           <div className="route-ref-warning" role="alert">
-                            Esta ruta es solo cotización de referencia y no está habilitada para decidir pago a una S.A.S.: el envío local de Belo va a cuentas personales (corporativas solo en EE. UU.) y COLt para usuarios de Ecuador no está confirmado. Elige Transferencia bancaria o Fintech para continuar.
+                            Esta ruta es solo cotización de referencia y no está habilitada para decidir pago a una S.A.S.: el envío local de Belo va a cuentas personales (corporativas solo en EE. UU.) y COLt para usuarios de Ecuador no está confirmado. Elige Transferencia bancaria para continuar.
                           </div>
                         )}
 
                         {route.unavailable ? (
-                          <div className="cite">{route.unavailableReason ?? "Sin cotización"}</div>
+                          route.id === "belo" ? (
+                            <div className="route-unavailable-msg">
+                              <span>
+                                {route.unavailableReason?.includes("inconsistencia")
+                                  ? route.unavailableReason
+                                  : "SIN FUENTE: Belo no respondió"}
+                                {" · "}
+                              </span>
+                              <button
+                                type="button"
+                                className="btn-link route-retry-link"
+                                disabled={loading}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  onRetryPrices();
+                                }}
+                              >
+                                Reintentar
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="cite">{route.unavailableReason ?? "Sin cotización"}</div>
+                          )
                         ) : (
                           detailNotes.length > 0 && (
                             <details className="inline-details">
@@ -672,6 +784,11 @@ export function StepPreflight({
                   Total {formatUsd(activeRoute.totalUsd)}
                 </span>
               )}
+              {!isBlocked && activeRoute && !activeRouteIsEligible && (
+                <span className="route-illustrative-warn">
+                  Ruta ilustrativa: no usar para pagar
+                </span>
+              )}
             </div>
 
             {!isBlocked && activeRoute?.providerReceives && (
@@ -697,6 +814,15 @@ export function StepPreflight({
                     )}
                   </span>
                 )}
+                {activeRoute.providerReceivesUsd?.asOf &&
+                  (activeRoute.providerReceivesUsd.shortfallUsd ?? 0) > 0 && (
+                    <span className="route-shortfall-warn">
+                      No cubre la factura: faltan ≈{" "}
+                      <span className="amount">
+                        {formatUsd(activeRoute.providerReceivesUsd.shortfallUsd)}
+                      </span>
+                    </span>
+                  )}
               </div>
             )}
 
