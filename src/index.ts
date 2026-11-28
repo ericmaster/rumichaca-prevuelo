@@ -179,6 +179,7 @@ function toAnalyzePrices(
             askUsdtColt: usdtColt.ask,
             asOf: belo.asOf,
             stale: belo.stale,
+            ...(belo.ageSec !== null ? { ageSec: belo.ageSec } : {}),
           }
         : null,
     trm:
@@ -216,7 +217,7 @@ const REAL_VS_SIMULATED = [
     component: "Belo / COLt (cotización de referencia)",
     status: "Real, en vivo (referencia)",
     detail:
-      "API pública Belo (caché 60 s, stale ≤5 min); solo cotización de referencia: envío local a cuentas personales (pago a S.A.S. no confirmado) y COLt para Ecuador no confirmado",
+      "API pública Belo (caché 60 s, respaldo en D1 con etiqueta si supera 5 min); solo cotización de referencia: envío local a cuentas personales (pago a S.A.S. no confirmado) y COLt para Ecuador no confirmado",
   },
   {
     component: "TRM (COP/USD)",

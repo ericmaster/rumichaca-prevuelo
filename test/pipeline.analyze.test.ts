@@ -427,6 +427,109 @@ describe("pipeline analyze", () => {
     expect(res.isd?.totalIsdUsd).toBe(299.39);
     expect(res.disclaimers[1]).toContain("Calculado con exención estimada de $1.446/quincena");
   });
+
+  it("Belo en pipeline: vivo, stale ≤5 min, última conocida >5 min / >24 h y nunca", async () => {
+    const ai = makeFakeAi({
+      extractResponse: {
+        number: DEMO_1.invoice.invoiceNumber,
+        date: DEMO_1.invoice.date,
+        currency: DEMO_1.invoice.currency,
+        supplier: { name: DEMO_1.invoice.supplierName, taxId: DEMO_1.invoice.supplierTaxId },
+        buyer: { name: DEMO_1.invoice.buyerName, taxId: DEMO_1.invoice.buyerTaxId },
+        lines: DEMO_1.invoice.lines,
+        totalUsd: DEMO_1.invoice.totalUsd,
+      },
+    });
+
+    // 1. Vivo
+    const liveRes = await analyze({ ai, prices: SAMPLE_PRICES }, { text: DEMO_1.text });
+    const liveBelo = liveRes.routes.find((r) => r.id === "belo");
+    expect(liveBelo?.unavailable).toBeUndefined();
+    expect(liveBelo?.referenceOnly).toBe(true);
+    expect(liveBelo?.eligibleForRecommendation).toBe(false);
+    expect(liveBelo?.asOf).toBe(new Date(SAMPLE_PRICES.belo!.asOf).toISOString());
+    expect(liveBelo?.notes.some((n) => n.includes("stale") || n.includes("Última cotización"))).toBe(
+      false,
+    );
+
+    // 2. Stale ≤5 min
+    const staleShortRes = await analyze(
+      {
+        ai,
+        prices: {
+          trm: SAMPLE_PRICES.trm,
+          belo: { ...SAMPLE_PRICES.belo!, stale: true, ageSec: 120 },
+        },
+      },
+      { text: DEMO_1.text },
+    );
+    const staleShortBelo = staleShortRes.routes.find((r) => r.id === "belo");
+    expect(staleShortBelo?.unavailable).toBeUndefined();
+    expect(staleShortBelo?.referenceOnly).toBe(true);
+    expect(staleShortBelo?.eligibleForRecommendation).toBe(false);
+    expect(staleShortBelo?.notes.some((n) => n.includes("stale ≤5 min"))).toBe(true);
+
+    // 3a. Última conocida >5 min (12 min)
+    const oldMinRes = await analyze(
+      {
+        ai,
+        prices: {
+          trm: SAMPLE_PRICES.trm,
+          belo: { ...SAMPLE_PRICES.belo!, stale: true, ageSec: 12 * 60 },
+        },
+      },
+      { text: DEMO_1.text },
+    );
+    const oldMinBelo = oldMinRes.routes.find((r) => r.id === "belo");
+    expect(oldMinBelo?.unavailable).toBeUndefined();
+    expect(oldMinBelo?.referenceOnly).toBe(true);
+    expect(oldMinBelo?.eligibleForRecommendation).toBe(false);
+    expect(oldMinBelo?.asOf).toBeTruthy();
+    expect(oldMinBelo?.notes.some((n) => n.includes("Última cotización conocida · hace 12 min"))).toBe(
+      true,
+    );
+    expect(oldMinBelo?.notes.some((n) => n.includes("desactualizada"))).toBe(false);
+    expect(
+      oldMinRes.disclaimers.some((d) => d.includes("Última cotización conocida · hace 12 min")),
+    ).toBe(true);
+
+    // 3b. Última conocida >24 h (26 h -> desactualizada)
+    const outdatedRes = await analyze(
+      {
+        ai,
+        prices: {
+          trm: SAMPLE_PRICES.trm,
+          belo: { ...SAMPLE_PRICES.belo!, stale: true, ageSec: 26 * 3600 },
+        },
+      },
+      { text: DEMO_1.text },
+    );
+    const outdatedBelo = outdatedRes.routes.find((r) => r.id === "belo");
+    expect(outdatedBelo?.unavailable).toBeUndefined();
+    expect(outdatedBelo?.referenceOnly).toBe(true);
+    expect(outdatedBelo?.eligibleForRecommendation).toBe(false);
+    expect(
+      outdatedBelo?.notes.some((n) =>
+        n.includes("Última cotización conocida · hace 26 h · desactualizada"),
+      ),
+    ).toBe(true);
+    expect(
+      outdatedRes.disclaimers.some((d) =>
+        d.includes("Última cotización conocida · hace 26 h · desactualizada"),
+      ),
+    ).toBe(true);
+
+    // 4. Nunca hubo cotización -> SIN FUENTE: Belo no respondió · Reintentar
+    const neverRes = await analyze(
+      { ai, prices: { trm: SAMPLE_PRICES.trm, belo: null } },
+      { text: DEMO_1.text },
+    );
+    const neverBelo = neverRes.routes.find((r) => r.id === "belo");
+    expect(neverBelo?.unavailable).toBe(true);
+    expect(neverBelo?.referenceOnly).toBe(true);
+    expect(neverBelo?.eligibleForRecommendation).toBe(false);
+    expect(neverBelo?.unavailableReason).toBe("SIN FUENTE: Belo no respondió · Reintentar");
+  });
 });
 
 describe("Rutas HTTP analyze y arena", () => {

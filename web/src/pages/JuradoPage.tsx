@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { formatDateTimeEs, formatNumberEs, formatSec, formatUsd, shortHash } from "../format";
+import {
+  BELO_STALE_SHORT_MAX_SEC,
+  formatBeloFallbackLabel,
+  formatDateTimeEs,
+  formatNumberEs,
+  formatSec,
+  formatUsd,
+  shortHash,
+} from "../format";
 import type {
   AnalyzeResponse,
   ArenaCaseMeta,
@@ -403,9 +411,12 @@ export function JuradoPage() {
                   ? `error (${beloError})`
                   : "sin cotización"}
             {data.prices.belo.stale
-              ? beloIs429
-                ? " (stale · 429, reintentando)"
-                : " (stale)"
+              ? data.prices.belo.ageSec !== null &&
+                data.prices.belo.ageSec > BELO_STALE_SHORT_MAX_SEC
+                ? ` (${formatBeloFallbackLabel(data.prices.belo.ageSec)}${beloIs429 ? " · 429" : ""})`
+                : beloIs429
+                  ? " (stale · 429, reintentando)"
+                  : " (stale)"
               : ""}{" "}
             · TRM diaria:{" "}
             {data.prices.trm.asOf ? formatDateTimeEs(data.prices.trm.asOf) : "sin cotización"}

@@ -1,6 +1,6 @@
 // Belo public price API + TRM (Superfinanciera via datos.gov.co).
 // Caché en memoria del isolate (60 s) + respaldo compartido en D1 (price_snapshots) + caché negativa (20 s).
-// Falla cerrado: nunca número viejo sin etiqueta.
+// Belo usa última cotización guardada de cualquier antigüedad si falla el vivo; nunca inventa precios.
 
 import type { D1Like } from "../store";
 
@@ -246,8 +246,7 @@ export function getBelo(
     skipNegativeCache: opts?.skipNegativeCache,
     fetcher: async () =>
       parseBelo(await getJson(BELO_URL), ["USDT/COLt", "USDC/COLt", "USD/USDT"]),
-    isStaleValid: (_data, fetchedAt, curNow) =>
-      curNow >= fetchedAt && curNow - fetchedAt <= MAX_STALE_MS,
+    isStaleValid: (_data, fetchedAt, curNow) => curNow >= fetchedAt,
   });
 }
 

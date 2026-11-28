@@ -1,7 +1,10 @@
 import { useState } from "react";
 import {
+  BELO_STALE_SHORT_MAX_SEC,
+  formatBeloFallbackLabel,
   formatCop,
   formatDateOnlyEs,
+  formatDateTimeEs,
   formatHs,
   formatNumberEs,
   formatPct,
@@ -530,9 +533,19 @@ export function StepPreflight({
                     const isRecommended = recommendedRoute?.id === route.id;
                     const isBeloRef = Boolean(route.referenceOnly || route.id === "belo");
                     const isFintechSim = route.id === "fintech" || Boolean(route.simulated);
-                    const beloAge = secondsAgo(result.asOf.belo?.asOf);
+                    const beloAge = result.asOf.belo?.ageSec ?? secondsAgo(result.asOf.belo?.asOf);
                     const beloAgeMin =
                       beloAge !== null ? Math.max(1, Math.round(beloAge / 60)) : null;
+                    const beloIsStale = Boolean(result.asOf.belo?.stale);
+                    const beloIsOldFallback =
+                      beloIsStale && beloAge !== null && beloAge > BELO_STALE_SHORT_MAX_SEC;
+                    const beloFallbackText =
+                      beloIsOldFallback && beloAge !== null
+                        ? formatBeloFallbackLabel(beloAge)
+                        : null;
+                    const beloAsOfFormatted = result.asOf.belo?.asOf
+                      ? formatDateTimeEs(result.asOf.belo.asOf)
+                      : null;
                     const beloShortfall = route.providerReceivesUsd?.shortfallUsd ?? 0;
                     const invoiceTotalUsd =
                       result.extraction?.totalUsd ??
@@ -548,9 +561,11 @@ export function StepPreflight({
                       ...(route.id === "belo" && !route.unavailable
                         ? [
                             `${
-                              result.asOf.belo?.stale
-                                ? `Cotización de hace ${beloAgeMin ?? 1}\u00A0min`
-                                : `Belo precio en vivo hace ${beloAge ?? 0}\u00A0s`
+                              beloFallbackText
+                                ? `${beloFallbackText}${beloAsOfFormatted ? ` (asOf ${beloAsOfFormatted}\u00A0UTC-5)` : ""}`
+                                : beloIsStale
+                                  ? `Cotización de hace ${beloAgeMin ?? 1}\u00A0min`
+                                  : `Belo precio en vivo hace ${beloAge ?? 0}\u00A0s`
                             } · TRM diaria ${result.asOf.trm?.desde ?? ""}→${result.asOf.trm?.hasta ?? ""}`,
                           ]
                         : []),
@@ -662,9 +677,11 @@ export function StepPreflight({
                         {isBeloRef && !route.unavailable && (
                           <div className="route-ref-fixed">
                             Cotización de referencia · pago a S.A.S. no confirmado
-                            {result.asOf.belo?.stale && beloAgeMin !== null
-                              ? ` · Cotización de hace ${beloAgeMin}\u00A0min`
-                              : ""}
+                            {beloFallbackText
+                              ? ` · ${beloFallbackText}${beloAsOfFormatted ? ` (${beloAsOfFormatted})` : ""}`
+                              : beloIsStale && beloAgeMin !== null
+                                ? ` · Cotización de hace ${beloAgeMin}\u00A0min`
+                                : ""}
                           </div>
                         )}
 
@@ -680,7 +697,9 @@ export function StepPreflight({
                               <span>
                                 {route.unavailableReason?.includes("inconsistencia")
                                   ? route.unavailableReason
-                                  : "SIN FUENTE: Belo no respondió"}
+                                  : !result.asOf.trm
+                                    ? "SIN FUENTE: falta TRM oficial"
+                                    : "SIN FUENTE: Belo no respondió"}
                                 {" · "}
                               </span>
                               <button

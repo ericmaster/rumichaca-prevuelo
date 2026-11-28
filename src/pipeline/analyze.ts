@@ -4,7 +4,11 @@ import { DEFAULT_AI_MODEL, type AiBinding, type AiUsage, type RunJsonErrorReason
 import type { ExtractedInvoice, HsProposalItem } from "../ai/schemas";
 import { verifyHs } from "../ai/verify";
 import { buildExpediente } from "../core/expediente";
-import { formatUsd } from "../core/format";
+import {
+  BELO_STALE_SHORT_MAX_SEC,
+  formatBeloFallbackLabel,
+  formatUsd,
+} from "../core/format";
 import {
   computeIsd,
   lineConfirmKey,
@@ -45,6 +49,7 @@ export interface AnalyzePrices {
     askUsdtColt: number;
     asOf: number;
     stale: boolean;
+    ageSec?: number | null;
   } | null;
 }
 
@@ -103,7 +108,7 @@ export type AnalyzedLine = ResolvedLine & {
 };
 
 export interface AnalyzePricesAsOf {
-  belo: { asOf: string; stale: boolean } | null;
+  belo: { asOf: string; stale: boolean; ageSec?: number | null } | null;
   trm: { asOf: string; desde: string; hasta: string; stale?: boolean } | null;
 }
 
@@ -206,6 +211,9 @@ function buildPricesAsOf(prices: AnalyzePrices): AnalyzePricesAsOf {
       ? {
           asOf: new Date(prices.belo.asOf).toISOString(),
           stale: prices.belo.stale,
+          ...(prices.belo.ageSec !== undefined && prices.belo.ageSec !== null
+            ? { ageSec: prices.belo.ageSec }
+            : {}),
         }
       : null,
     trm: prices.trm
@@ -226,7 +234,17 @@ function buildDisclaimers(exemption: boolean, prices: AnalyzePrices): string[] {
       ? "Calculado con exención estimada de $1.446/quincena (supuesto pro rata, NO VERIFICADO). Confírmalo con tu banco o contador."
       : "Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.",
   ];
-  if (prices.belo?.stale || prices.trm?.stale) {
+  const beloAgeSec =
+    prices.belo?.stale && prices.belo.ageSec !== undefined && prices.belo.ageSec !== null
+      ? prices.belo.ageSec
+      : null;
+  const beloFallbackOld = beloAgeSec !== null && beloAgeSec > BELO_STALE_SHORT_MAX_SEC;
+  if (beloFallbackOld && prices.belo && beloAgeSec !== null) {
+    list.push(
+      `Precio Belo sin respuesta en vivo: ${formatBeloFallbackLabel(beloAgeSec)} (asOf ${new Date(prices.belo.asOf).toISOString()}); verificar antes de operar.`,
+    );
+  }
+  if ((prices.belo?.stale && !beloFallbackOld) || prices.trm?.stale) {
     list.push("Cotización de precios en caché (stale ≤5 min); verificar antes de operar.");
   }
   return list;
@@ -650,9 +668,23 @@ export async function analyzeExtracted(
     });
 
     if (deps.prices.belo?.stale) {
+      const beloAgeSec =
+        deps.prices.belo.ageSec !== undefined && deps.prices.belo.ageSec !== null
+          ? deps.prices.belo.ageSec
+          : null;
+      const beloNote =
+        beloAgeSec !== null && beloAgeSec > BELO_STALE_SHORT_MAX_SEC
+          ? `aviso: ${formatBeloFallbackLabel(beloAgeSec)} (asOf ${new Date(deps.prices.belo.asOf).toISOString()})`
+          : "aviso: precio Belo en caché (stale ≤5 min)";
       routes = routes.map((r) =>
         r.id === "belo" && !r.unavailable
-          ? { ...r, notes: [...r.notes, "aviso: precio Belo en caché (stale ≤5 min)"] }
+          ? { ...r, notes: [...r.notes, beloNote] }
+          : r,
+      );
+    } else if (!deps.prices.belo && deps.prices.trm) {
+      routes = routes.map((r) =>
+        r.id === "belo" && r.unavailable
+          ? { ...r, unavailableReason: "SIN FUENTE: Belo no respondió · Reintentar" }
           : r,
       );
     }

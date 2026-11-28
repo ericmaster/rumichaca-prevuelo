@@ -72,3 +72,22 @@ export function formatDateOnlyEs(isoDate: string | null | undefined): string {
   }
   return formatDateTimeEs(isoDate);
 }
+
+export const BELO_STALE_SHORT_MAX_SEC = 5 * 60;
+export const BELO_OUTDATED_SEC = 24 * 3600;
+
+export function formatBeloAgeShort(ageSec: number): string {
+  const safeSec = Math.max(0, Math.round(ageSec));
+  const totalMin = Math.max(1, Math.round(safeSec / 60));
+  if (totalMin < 60) {
+    return `hace ${totalMin} min`;
+  }
+  const hours = Math.max(1, Math.round(safeSec / 3600));
+  return `hace ${hours} h`;
+}
+
+export function formatBeloFallbackLabel(ageSec: number): string {
+  const rel = formatBeloAgeShort(ageSec);
+  const base = `Última cotización conocida · ${rel}`;
+  return ageSec > BELO_OUTDATED_SEC ? `${base} · desactualizada` : base;
+}

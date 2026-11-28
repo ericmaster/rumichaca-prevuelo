@@ -161,7 +161,7 @@ export interface AnalyzeResponse {
   latencyMs: { extract: number; total: number };
   model: string;
   asOf: {
-    belo: { asOf: string; stale: boolean } | null;
+    belo: { asOf: string; stale: boolean; ageSec?: number | null } | null;
     trm: { asOf: string; desde: string; hasta: string; stale?: boolean } | null;
   };
   disclaimers: string[];

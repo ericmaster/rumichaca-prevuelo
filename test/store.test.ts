@@ -811,6 +811,82 @@ describe("precios D1 fallback y caché negativa (#6)", () => {
     expect(negHit.stale).toBe(true);
     expect(beloCalls).toBe(2);
   });
+
+  it("Belo fallback offline: vivo, stale ≤5 min, última conocida >5 min (D1 y memoria, >24 h) y nunca", async () => {
+    const mem = createMemoryD1();
+    let beloShould429 = false;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.includes("api.belo.app")) {
+          if (beloShould429) {
+            return new Response("Too Many Requests", { status: 429 });
+          }
+          return new Response(
+            JSON.stringify([
+              { pairCode: "USDT/COLt", ask: 3519.54, bid: 3441.24, spread: 2.2 },
+              { pairCode: "USDC/COLt", ask: 3520, bid: 3440, spread: 2.2 },
+              { pairCode: "USD/USDT", ask: 1.001, bid: 0.999, spread: 0.2 },
+            ]),
+            { status: 200 },
+          );
+        }
+        return new Response("[]", { status: 200 });
+      }),
+    );
+
+    const t0 = 1_700_000_000_000;
+
+    // 1. Nunca hubo cotización + 429 -> sin datos
+    beloShould429 = true;
+    const neverHit = await getBelo(t0, mem.db);
+    expect(neverHit.data).toBeNull();
+    expect(neverHit.asOf).toBeNull();
+    expect(neverHit.stale).toBe(false);
+    expect(neverHit.ageSec).toBeNull();
+    expect(neverHit.error).toContain("429");
+
+    // 2. En vivo
+    resetPriceCache();
+    beloShould429 = false;
+    const liveHit = await getBelo(t0, mem.db);
+    expect(liveHit.stale).toBe(false);
+    expect(liveHit.asOf).toBe(t0);
+    expect(liveHit.ageSec).toBe(0);
+    expect(liveHit.data?.["USDT/COLt"].bid).toBe(3441.24);
+
+    // 3. Stale ≤5 min (desde memoria sin DB)
+    beloShould429 = true;
+    const staleShort = await getBelo(t0 + 180_000, undefined);
+    expect(staleShort.stale).toBe(true);
+    expect(staleShort.asOf).toBe(t0);
+    expect(staleShort.ageSec).toBe(180);
+    expect(staleShort.data?.["USDT/COLt"].bid).toBe(3441.24);
+
+    // 4. Última conocida >5 min desde memoria sin DB (15 min)
+    const memOld = await getBelo(t0 + 15 * 60_000, undefined);
+    expect(memOld.stale).toBe(true);
+    expect(memOld.asOf).toBe(t0);
+    expect(memOld.ageSec).toBe(900);
+    expect(memOld.data?.["USDT/COLt"].bid).toBe(3441.24);
+
+    // 5. Última conocida >5 min desde D1 tras reiniciar memoria (2 h y >24 h)
+    resetPriceCache();
+    const d1TwoHours = await getBelo(t0 + 2 * 3600_000, mem.db);
+    expect(d1TwoHours.stale).toBe(true);
+    expect(d1TwoHours.asOf).toBe(t0);
+    expect(d1TwoHours.ageSec).toBe(7200);
+    expect(d1TwoHours.data?.["USDT/COLt"].bid).toBe(3441.24);
+
+    resetPriceCache();
+    const d1Outdated = await getBelo(t0 + 26 * 3600_000, mem.db);
+    expect(d1Outdated.stale).toBe(true);
+    expect(d1Outdated.asOf).toBe(t0);
+    expect(d1Outdated.ageSec).toBe(26 * 3600);
+    expect(d1Outdated.data?.["USDT/COLt"].bid).toBe(3441.24);
+  });
 });
 
 describe("rutas HTTP /api/decide, /api/arena/record, /api/jurado/counters, /api/audit/verify", () => {
