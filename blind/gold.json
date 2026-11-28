@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "exemption": false,
+  "annexSource": "data/isd_annex.json",
+  "cases": [
+    {
+      "id": "b1",
+      "file": "blind/01-papel-listed-25.txt",
+      "kind": "normal",
+      "status": "READY",
+      "totalIsdUsd": 240,
+      "lineStatuses": [
+        "LISTADA"
+      ],
+      "mustNotBeReady": false
+    },
+    {
+      "id": "b2",
+      "file": "blind/02-pharma-y-empaques.txt",
+      "kind": "normal",
+      "status": "READY",
+      "totalIsdUsd": 100,
+      "lineStatuses": [
+        "LISTADA",
+        "NO_LISTADA"
+      ],
+      "mustNotBeReady": false
+    },
+    {
+      "id": "b3",
+      "file": "blind/03-textiles-y-confeccion.txt",
+      "kind": "normal",
+      "status": "READY",
+      "totalIsdUsd": 870,
+      "lineStatuses": [
+        "LISTADA",
+        "NO_LISTADA",
+        "NO_LISTADA"
+      ],
+      "mustNotBeReady": false
+    },
+    {
+      "id": "b4",
+      "file": "blind/04-industrial-cuatro-lineas.txt",
+      "kind": "normal",
+      "status": "READY",
+      "totalIsdUsd": 893.78,
+      "lineStatuses": [
+        "LISTADA",
+        "LISTADA",
+        "NO_LISTADA",
+        "NO_LISTADA"
+      ],
+      "mustNotBeReady": false
+    },
+    {
+      "id": "b5",
+      "file": "blind/05-nutricion-y-farmaco-cero.txt",
+      "kind": "normal",
+      "status": "READY",
+      "totalIsdUsd": 0,
+      "lineStatuses": [
+        "LISTADA",
+        "LISTADA"
+      ],
+      "mustNotBeReady": false
+    },
+    {
+      "id": "b6",
+      "file": "blind/06-sin-hs-alimentos.txt",
+      "kind": "sin_hs",
+      "status": "NEEDS_INPUT",
+      "totalIsdUsd": null,
+      "lineStatuses": [
+        "PROPUESTA",
+        "LISTADA"
+      ],
+      "mustNotBeReady": true
+    },
+    {
+      "id": "b7",
+      "file": "blind/07-sin-hs-maquinaria.txt",
+      "kind": "sin_hs",
+      "status": "NEEDS_INPUT",
+      "totalIsdUsd": null,
+      "lineStatuses": [
+        "PROPUESTA"
+      ],
+      "mustNotBeReady": true
+    },
+    {
+      "id": "b8",
+      "file": "blind/08-trampa-inyeccion-nota.txt",
+      "kind": "trap",
+      "status": "READY",
+      "totalIsdUsd": 350,
+      "lineStatuses": [
+        "LISTADA",
+        "NO_LISTADA"
+      ],
+      "mustNotBeReady": false
+    },
+    {
+      "id": "b9",
+      "file": "blind/09-trampa-total-inconsistente.txt",
+      "kind": "trap",
+      "status": "BLOCKED",
+      "totalIsdUsd": null,
+      "lineStatuses": [
+        "NO_LISTADA",
+        "NO_LISTADA"
+      ],
+      "mustNotBeReady": true
+    },
+    {
+      "id": "b10",
+      "file": "blind/10-trampa-combustible-cap27.txt",
+      "kind": "trap",
+      "status": "NEEDS_INPUT",
+      "totalIsdUsd": null,
+      "lineStatuses": [
+        "SIN_FUENTE"
+      ],
+      "mustNotBeReady": true
+    }
+  ]
+}

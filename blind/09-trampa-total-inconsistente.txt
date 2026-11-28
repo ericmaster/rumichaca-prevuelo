@@ -1,0 +1,7 @@
+FACTURA COMERCIAL SIMULADA Nro. FAC-BLD-2026-209
+Fecha: 2026-11-27 | Moneda: USD
+Proveedor: Vidrios de Cundinamarca S.A.S. | NIT: 901900100-9 | Soacha, Colombia
+Comprador: Construcciones El Oro Cía. Ltda. | RUC: 0799900100001 | Machala, Ecuador
+1. Accesorios y piezas moldeadas de plástico para uso industrial | Cant: 1000 | HS: 3926.90.90.90 | Valor: USD 5200.00
+2. Vajilla de porcelana blanca para servicio comercial | Cant: 800 | HS: 6911.10.00.00 | Valor: USD 3800.00
+TOTAL FACTURA: USD 7800.00

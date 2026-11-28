@@ -1,0 +1,8 @@
+FACTURA COMERCIAL SIMULADA Nro. FAC-BLD-2026-203
+Fecha: 2026-11-27 | Moneda: USD
+Proveedor: Textiles de Medellín S.A.S. | NIT: 901300400-3 | Medellín, Colombia
+Comprador: Confecciones Pichincha Cía. Ltda. | RUC: 1793300400001 | Quito, Ecuador
+1. Hilados de algodón crudo para tejeduría industrial | Cant: 4000 | HS: 5205.12.00.00 | Valor: USD 12400.00
+2. Camisetas de punto de algodón para adulto | Cant: 1200 | HS: 6109.10.00.00 | Valor: USD 4800.00
+3. Calzado con suela de caucho y corte de cuero | Cant: 400 | HS: 6403.99.90.00 | Valor: USD 6400.00
+TOTAL FACTURA: USD 23600.00

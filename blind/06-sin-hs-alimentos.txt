@@ -1,0 +1,7 @@
+FACTURA COMERCIAL SIMULADA Nro. FAC-BLD-2026-206
+Fecha: 2026-11-27 | Moneda: USD
+Proveedor: Alimentos del Tolima S.A.S. | NIT: 901600700-6 | Ibagué, Colombia
+Comprador: Comercializadora Sierra Norte Cía. Ltda. | RUC: 1096600700001 | Ibarra, Ecuador
+1. Harina de trigo panificable fortificada en sacos de 50 kg | Cant: 4000 | Valor: USD 3200.00
+2. Aceite de palma refinado en tambores | Cant: 2000 | HS: 1511.90.00.00 | Valor: USD 2800.00
+TOTAL FACTURA: USD 6000.00

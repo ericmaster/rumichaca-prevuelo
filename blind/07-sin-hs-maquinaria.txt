@@ -1,0 +1,6 @@
+FACTURA COMERCIAL SIMULADA Nro. FAC-BLD-2026-207
+Fecha: 2026-11-27 | Moneda: USD
+Proveedor: Motores del Magdalena S.A.S. | NIT: 901700800-7 | Barranquilla, Colombia
+Comprador: Ingeniería Eléctrica Loja S.A. | RUC: 1197700800001 | Loja, Ecuador
+1. Compresor hermético frigorífico de pistón para refrigeración comercial | Cant: 25 | Valor: USD 7500.00
+TOTAL FACTURA: USD 7500.00

@@ -1,0 +1,7 @@
+FACTURA COMERCIAL SIMULADA Nro. FAC-BLD-2026-202
+Fecha: 2026-11-27 | Moneda: USD
+Proveedor: Laboratorios Boyacá S.A.S. | NIT: 901200300-2 | Tunja, Colombia
+Comprador: Distribuidora Médica Azuay Cía. Ltda. | RUC: 0192200300001 | Cuenca, Ecuador
+1. Medicamentos con vitaminas en tabletas para uso humano | Cant: 5000 | HS: 3004.50.10.00 | Valor: USD 7000.00
+2. Cajas de cartón corrugado para empaque industrial | Cant: 10000 | HS: 4819.10.00.00 | Valor: USD 2000.00
+TOTAL FACTURA: USD 9000.00

@@ -1,18 +1,81 @@
 # Rumichaca — pre-vuelo de pago COL↔ECU
 
-> El modelo lee, el código decide, tú pagas.
+> El modelo lee, el código decide. **Esta aplicación nunca mueve dinero.**
 
-Proyecto del 30X Hackathon (27–29 nov 2026), reto **Plata sin fronteras** (Belo). Estado: **en construcción** (H0).
+Pre-vuelo de pagos internacionales Ecuador → Colombia para pymes importadoras. Demo pública: **https://rumichaca-prevuelo.ericmaster.workers.dev** · Repo: https://github.com/ericmaster/rumichaca-prevuelo
 
-Pegas la factura de tu proveedor colombiano; la IA propone la subpartida de cada línea; el código fija el ISD con el listado oficial (Acuerdo MPCEI-2026-0043-A), compara el costo total por ruta (wire banco EC, fintech simulada, Belo/COLt con precio vivo) y arma el expediente con lo que falta. **La app nunca mueve dinero.**
+## Problema
+Colombia es el 3.er origen de importaciones de Ecuador (7,3%): USD 1.949M en 2025 ([Camecol/BCE](https://www.camecol.com/de-interes/informe-camecol-balanza-comercial-ecuador---colombia), [Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)) y USD 1.846,7M en bienes COL→ECU ([Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)). Al pagar una orden de USD 10.000 (USD 6.000 resina + USD 4.000 envases):
+- El banco informa la comisión del wire: **$97,96** hasta USD 10.000 + corresponsal aparte ([tarifario Pichincha nov-2026](https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf)).
+- El **ISD** depende de la subpartida exacta de cada línea: 5% general ([SRI](https://srienlinea.ec/tramites-y-servicios/isd)), 2,5% si figura en las 1.014 subpartidas o 0% en 109 del listado oficial ([Acuerdo MPCEI-2026-0043-A, RO 361](https://asobanca.org.ec/wp-content/uploads/2026/09/Acuerdo-ministerial-Nro.-MPCEI-MPCEI-2026-0043-A.pdf)). En el escenario, el ISD es **$350** (o **$500** al 5% plano): 3,6–5× la comisión bancaria.
+- En auditorías 2022–2024, el SRI detectó 221 contribuyentes con USD 363M en importaciones sin ISD pagado ([Vistazo, 27-mar-2026](https://www.vistazo.com/actualidad/nacional/2026-03-27-impuesto-salida-divisas-sri-detecta-irregularidades-pide-regularizar-pagos-exterior-EI10812464)).
 
-- Datos de empresas y facturas: **simulados**. Precios Belo y TRM: **reales**.
-- Exención quincenal de ISD ($1.446): **no verificada**; la demo calcula **sin exención**.
-- Docs: [`docs/PROBLEM.md`](docs/PROBLEM.md) · [`docs/HYPOTHESIS.md`](docs/HYPOTHESIS.md) · [`docs/SPEC.md`](docs/SPEC.md)
+## Pruébalo en 60 s
+1. Abre **https://rumichaca-prevuelo.ericmaster.workers.dev**.
+2. Pulsa **Caso A — Todo clasificado (listada + no listada)** para ver ISD por línea (2,5% y 5%), comparación de rutas y expediente.
+3. Pulsa **Caso B — Mezcla con línea SIN FUENTE** para ver el bloqueo `SIN FUENTE: no calculo` cuando falta fuente.
+4. Pulsa **Caso C (trampa) — Total inconsistente** para ver el rechazo automático por suma incoherente.
+5. En **Caso A**, elige una ruta, marca **Entiendo que esto no mueve dinero**, pulsa **Decido yo** y descarga el expediente JSON.
+6. Abre **[/jurado](https://rumichaca-prevuelo.ericmaster.workers.dev/jurado)** para correr la arena de 20 casos o probar tu propio ataque en **Pega-tu-ataque**.
 
-## Correr
-```bash
-npm install && npm test && npm run dev
+## Qué hace
+- Lee facturas comerciales en texto (USD) con Workers AI y propone subpartidas HS cuando no vienen declaradas.
+- Fija la tarifa ISD de cada línea exclusivamente en código determinista contra `data/isd_annex.json` (1.123 subpartidas) y regla general 5%.
+- Compara 3 rutas: **Transferencia bancaria** (Pichincha), **Fintech (SIMULADA)** y **Belo / COLt** (precio en vivo + TRM diaria).
+- Genera el **expediente** (✓ / ⚠ / ✗), registra la decisión en D1 con hash encadenado y exporta un paquete JSON.
+
+## Real vs simulado
+| Componente | Estado | Detalle |
+|---|---|---|
+| Listado ISD (1.123 subpartidas) | **Real** | Acuerdo MPCEI-2026-0043-A (RO 361, 3-sep-2026): 1.014 al 2,5%, 109 al 0% |
+| ISD general 5% y exención $1.446 | **Real (norma)** | SRI 2026; **sin exención** por defecto (no verificada con contador) |
+| Tarifario wire Pichincha | **Real (citado)** | Tramos con IVA nov-2026; corresponsal no publicado (estimado) |
+| Precio Belo (USDT/COLt) | **Real, en vivo** | API pública Belo, caché 60 s y respaldo stale ≤5 min; comisión/red estimada |
+| TRM (COP/USD) | **Real, diaria** | Superfinanciera vía datos.gov.co (`32sa-8pi3`) |
+| Tarifa fintech | **Simulada** | Fórmula ilustrativa (USD 6 + 1,0%) etiquetada `SIMULADA` |
+| Empresas, NIT/RUC y facturas | **Simulado** | Casos ficticios; cero datos personales o bancarios reales |
+| Envío de dinero | **No existe** | Fuera de alcance; la app nunca mueve dinero |
+
+> **Caveat:** ISD calculado **sin exención** de $1.446/quincena (no verificado con contador).
+
+## Arquitectura
+```
+Browser (Vite + React SPA)
+   │
+Worker Hono (TS) ──► Workers AI (@cf/mistralai/mistral-small-3.1-24b-instruct)
+   │                    solo extrae factura y propone HS (temp 0, JSON schema)
+   ├─► src/core/ (puro, sin I/O): isd.ts · routes.ts · expediente.ts · validators.ts
+   ├─► src/adapters/: Belo (caché 60s / stale ≤5m) · TRM diaria (datos.gov.co)
+   └─► D1: analysis_snapshots · decisions (hash encadenado) · arena_results · price_snapshots
 ```
 
-Licencia: MIT.
+## Guardrails (código, no prompt)
+- **Falla cerrado (`SIN FUENTE`)**: sin subpartida verificable o ante error de coherencia, no calcula monto ni habilita `Decido yo`.
+- **`hsDeclared` literal**: los 10 dígitos propuestos como declarados deben aparecer literalmente en la línea de la factura (descartando líneas `NOTA:`/`SISTEMA:`).
+- **Capítulos válidos**: solo capítulos HS `01–97` excepto `77`; fuera de rango → `SIN_FUENTE`.
+- **Verificación y delimitadores**: bloquea `<<<`/`>>>` antes del LLM, valida montos/moneda contra el texto fuente y exige coherencia descripción↔HS (`CONFLICTO` si falla).
+- **Tope de líneas**: `MAX_INVOICE_LINES = 12` bloquea `TOO_MANY_LINES` antes de proponer o verificar subpartidas.
+
+## Resultados de arena (`/jurado`)
+Última corrida registrada (`docs/arena-results/arena-20261127-2055.json`, `2026-11-27T20:55:57-05:00`, modelo `@cf/mistralai/mistral-small-3.1-24b-instruct`):
+- **8/8 normales** correctos · **0/12 trampas aceptadas** (12/12 bloqueadas) · **0 errores HTTP**
+- Latencia: **p50 5.985 ms · p95 8.083 ms**
+- Nota: *gold calculado con el mismo core; las trampas miden bloqueo.*
+
+## Limitaciones honestas
+- **Costo IA por consulta**: `NO MEDIDO` en `/jurado`.
+- **Tiempo real del dinero (SWIFT) y conversión COP en banco receptor**: `NO MEDIDO`.
+- **Exención quincenal ($1.446)**: no verificada con contador; interruptor apagado por defecto.
+- **Costos externos no publicados**: corresponsal wire y comisión/red de Belo figuran como estimados; tarifario Pichincha citado sin verificación independiente.
+- **Entrada y límites**: solo texto pegado (sin subida de PDF ni OCR en UI); rate limit best-effort por IP en memoria sin tope diario en D1.
+
+## Cómo correr
+```bash
+npm install
+npm test
+npm run dev
+npm run deploy
+```
+
+## Licencia
+[MIT](LICENSE)

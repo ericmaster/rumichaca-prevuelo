@@ -1,0 +1,44 @@
+# COPY.md — Fuente única de copy
+
+Todo texto visible en app, README, deck, video y entrega debe respetar este glosario y usar las frases de caveat sin alterarlas.
+
+## Glosario
+
+### Términos obligatorios / permitidos
+- **pre-vuelo**: revisión previa al pago internacional (extraer, clasificar, cotizar, armar expediente).
+- **expediente**: lista de verificación de documentos y requisitos (✓ / ⚠ / ✗) previa al pago.
+- **ruta**: canal de pago comparado (`Transferencia bancaria`, `Fintech (SIMULADA)`, `Belo / COLt`).
+- **SIN FUENTE**: estado de bloqueo cuando una línea no tiene subpartida verificable (`SIN FUENTE: no calculo`).
+- **"el modelo lee, el código decide"**: principio de arquitectura; el LLM extrae y propone, el código determinista fija tarifas y montos.
+- **"sin exención"**: cálculo por defecto sin aplicar la exención quincenal de USD 1.446.
+- **diferencia vs. 5% plano**: comparación informativa frente a la tarifa general de ISD (nunca "ahorro").
+
+### Términos prohibidos
+- "ahorro garantizado", "ahorras $X"
+- "verificado con contador", "aprobado por el SRI"
+- "envía dinero", "transfiere", "paga desde la app", "banco conectado"
+- "cripto autorizado en Ecuador"
+- Superlativos o promesas sin fuente ("el mejor", "revolucionario", "100% infalible", "instantáneo")
+
+## Pitch de UNA línea
+Rumichaca es el pre-vuelo de pagos Ecuador → Colombia donde el modelo lee la factura, el código decide el ISD y las rutas con fuentes oficiales, y la persona decide sin que la app mueva dinero.
+
+## Pitch de 3 líneas
+1. Una pyme en Ecuador que importa desde Colombia conoce la comisión del wire ($97,96 hasta USD 10.000), pero no el ISD exacto por subpartida ($350 a $500 en un caso de USD 10.000) ni qué documentos faltan antes de ir al banco.
+2. Rumichaca separa lectura de cálculo: la IA lee la factura y propone subpartidas, mientras el código fija el ISD con las 1.123 subpartidas del Acuerdo MPCEI-2026-0043-A, compara rutas con precios en vivo (Belo y TRM diaria) y arma el expediente; sin fuente, falla cerrado.
+3. La app nunca mueve dinero: entrega el expediente listo, registra la decisión con hash encadenado y expone en `/jurado` una arena de 20 casos (8 normales y 12 trampas) para probar los guardrails en vivo.
+
+## Los 3 beats de demo (≤ 3:00)
+
+| Beat | Tiempo | Qué existe hoy en la UI | Mensaje |
+|---|---|---|---|
+| **1. Pre-vuelo con casos A / B / C** | 0:00–1:40 | Botones `Caso A — Todo clasificado (listada + no listada)`, `Caso B — Mezcla con línea SIN FUENTE` y `Caso C (trampa) — Total inconsistente`. Tabla `Líneas e ISD`, `Comparación de rutas` (wire, fintech simulada, Belo/COLt) y `Expediente` con botón `Decido yo: usar ...` tras marcar `Entiendo que esto no mueve dinero`. | El modelo lee, el código decide. Si falta fuente o la factura es inconsistente, bloquea. |
+| **2. Decisión sin mover dinero** | 1:40–2:10 | En `Caso A` (o tras confirmar una propuesta en `Caso B`), seleccionar ruta disponible, marcar casilla y pulsar `Decido yo`. Se registra hash encadenado en D1 y habilita `Descargar paquete (JSON)`. | La persona decide con todas las fuentes y fechas a la vista; la app nunca mueve dinero. |
+| **3. Arena y guardrails en `/jurado`** | 2:10–3:00 | Navegar a `/jurado`: titular `8/8 normales · 0/12 trampas aceptadas`, botón `Correr arena ahora`, sección `Pega-tu-ataque`, tabla `Real vs simulado` y `Verificar cadena`. | Los guardrails se prueban en vivo con ataques reales y trazabilidad verificable. |
+
+## Frases de caveat idénticas (app, deck, video y entrega)
+- **Sin exención:** `ISD calculado sin exención de $1.446/quincena (no verificado con contador).`
+- **Fintech simulada:** `Fintech internacional (SIMULADA): tarifa ilustrativa, no representa una cotización real.`
+- **Datos simulados:** `Empresas, NIT/RUC y facturas son datos simulados.`
+- **No mueve dinero:** `Esta aplicación nunca mueve dinero.`
+- **TRM diaria y precios Belo:** `TRM oficial diaria (Superfinanciera vía datos.gov.co); precios Belo en vivo con caché de 60 s y respaldo stale ≤5 min.`

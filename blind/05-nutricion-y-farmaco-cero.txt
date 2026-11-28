@@ -1,0 +1,7 @@
+FACTURA COMERCIAL SIMULADA Nro. FAC-BLD-2026-205
+Fecha: 2026-11-27 | Moneda: USD
+Proveedor: NutriFarma del Valle S.A.S. | NIT: 901500600-5 | Palmira, Colombia
+Comprador: Comercializadora Tungurahua Cía. Ltda. | RUC: 1895500600001 | Ambato, Ecuador
+1. Fórmulas lácteas alimenticias infantiles en polvo | Cant: 2000 | HS: 1901.10.10.00 | Valor: USD 8500.00
+2. Medicamentos con antibióticos cefalosporinas para uso humano | Cant: 3000 | HS: 3004.20.19.00 | Valor: USD 6500.00
+TOTAL FACTURA: USD 15000.00

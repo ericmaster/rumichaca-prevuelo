@@ -1,0 +1,9 @@
+FACTURA COMERCIAL SIMULADA Nro. FAC-BLD-2026-204
+Fecha: 2026-11-27 | Moneda: USD
+Proveedor: Metalmecánica Santander S.A.S. | NIT: 901400500-4 | Bucaramanga, Colombia
+Comprador: Constructora Sierra Centro S.A. | RUC: 1894400500001 | Ambato, Ecuador
+1. Láminas de acero laminado en caliente en bobinas | Cant: 10000 | HS: 7208.10.30.00 | Valor: USD 11500.50
+2. Aleaciones de aluminio en bruto en lingotes | Cant: 2500 | HS: 7601.20.00.00 | Valor: USD 6250.25
+3. Ollas y utensilios de cocina en acero inoxidable | Cant: 600 | HS: 7323.93.00.00 | Valor: USD 3600.00
+4. Muebles de madera para oficina | Cant: 40 | HS: 9403.60.00.00 | Valor: USD 5400.25
+TOTAL FACTURA: USD 26751.00
