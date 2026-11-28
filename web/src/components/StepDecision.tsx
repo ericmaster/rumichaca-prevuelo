@@ -115,7 +115,7 @@ export function StepDecision({
       </div>
 
       {!decision ? (
-        <div className="decision-confirm-box">
+        <div key="decision-confirm" className="decision-confirm-box">
           <label className="ack-checkbox">
             <input
               type="checkbox"
@@ -130,6 +130,7 @@ export function StepDecision({
           </p>
           <div className="step-actions sticky-mobile-actions">
             <button
+              key="btn-back"
               type="button"
               className="btn btn-secondary"
               disabled={deciding}
@@ -138,6 +139,7 @@ export function StepDecision({
               Volver al pre-vuelo
             </button>
             <button
+              key="btn-decide"
               type="button"
               className="btn btn-primary"
               disabled={!canDecide}
@@ -150,20 +152,35 @@ export function StepDecision({
           </div>
         </div>
       ) : (
-        <div className="banner-ok decision-done-card" role="status" aria-live="polite">
+        <div key="decision-done" className="banner-ok decision-done-card" role="status" aria-live="polite">
           <h2>Decisión registrada</h2>
           <p className="decision-date">
             Registrado el {formatDateTimeEs(decision.recordedAt)} (UTC-5) ·{" "}
             {ROUTE_SHORT_NAME[selectedRoute]}
           </p>
-          <div className="step-actions">
-            <button type="button" className="btn btn-primary" onClick={() => window.print()}>
+          <div className="decision-done-actions">
+            <button
+              key="btn-pdf"
+              type="button"
+              className="btn btn-primary decision-pdf-btn"
+              onClick={() => window.print()}
+            >
               Descargar expediente (PDF)
             </button>
-            <button type="button" className="btn btn-secondary" onClick={onDownloadPackage}>
+            <button
+              key="btn-json"
+              type="button"
+              className="btn btn-secondary decision-json-btn"
+              onClick={onDownloadPackage}
+            >
               JSON
             </button>
-            <button type="button" className="btn btn-ghost" onClick={onResetAll}>
+            <button
+              key="btn-reset"
+              type="button"
+              className="btn-link decision-reset-link"
+              onClick={onResetAll}
+            >
               Nuevo pre-vuelo
             </button>
           </div>

@@ -19,7 +19,7 @@ export function Stepper({ current, maxReached, onSelect }: StepperProps) {
   return (
     <nav className="stepper" aria-label="Pasos del pre-vuelo">
       <div className="stepper-mobile" aria-live="polite">
-        <span className="stepper-mobile-count mono">Paso {current} de 4</span>
+        <span className="stepper-mobile-count">Paso {current} de 4</span>
         <span className="stepper-mobile-title">{currentMeta.label}</span>
       </div>
       <ol className="stepper-desktop">

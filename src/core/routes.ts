@@ -133,6 +133,15 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
   const providerCop = round2(amountUsd * bid);
   const refSrc = opts?.refRateSource ?? opts?.refRateLabel ?? "TRM (datos.gov.co 32sa-8pi3)";
   const asOf = opts?.asOf ?? undefined;
+  const trmAsOf = opts?.refRateAsOf ?? opts?.asOf ?? null;
+  const providerReceivesUsd = trmAsOf
+    ? {
+        amount: round2(providerCop / ref),
+        trmRate: ref,
+        asOf: trmAsOf,
+        source: refSrc,
+      }
+    : null;
 
   return {
     id: "belo",
@@ -142,6 +151,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
     fxCostUsd,
     corresponsalUsd: 0,
     providerReceives: { currency: "COP", amount: providerCop },
+    providerReceivesUsd,
     timeNote: "sin dato público",
     simulated: false,
     sources: [

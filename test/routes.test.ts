@@ -45,6 +45,12 @@ describe("routes", () => {
     expect(b.fxCostUsd).not.toBeNull();
     expect(Math.abs((b.fxCostUsd ?? 0) - 163.56)).toBeLessThanOrEqual(0.01);
     expect(b.providerReceives).toEqual({ currency: "COP", amount: 34412400 });
+    expect(b.providerReceivesUsd).toEqual({
+      amount: 9836.44,
+      trmRate: 3498.46,
+      asOf: "2026-11-27T19:00:00-05:00",
+      source: "TRM Superfinanciera",
+    });
     expect(b.notes.some((n) => n.includes("Cotización de referencia · pago a una S.A.S. no confirmado"))).toBe(true);
     expect(b.notes.some((n) => n.includes("estimado: comisión/red no publicada"))).toBe(true);
     expect(b.notes.some((n) => n.includes("1 USD ≈ 1 USDT"))).toBe(true);

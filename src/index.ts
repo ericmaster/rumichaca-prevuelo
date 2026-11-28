@@ -198,10 +198,10 @@ const REAL_VS_SIMULATED = [
   {
     component: "Listado ISD 1.123 subpartidas (Acuerdo MPCEI-2026-0043-A)",
     status: "Real",
-    detail: "Parseado de RO 361 (3-sep-2026); 1.014 al 2,5% y 109 al 0%",
+    detail: "Parseado de RO 361 (3-sep-2026); 1.014 al 2,5 % y 109 al 0 %",
   },
   {
-    component: "ISD general 5% y exención 3 SBU ($1.446/quincena)",
+    component: "ISD general 5 % y exención 3 SBU ($1.446/quincena)",
     status: "Real (norma) · no verificada con contador",
     detail:
       "Normativa SRI 2026; calculado sin exención (caso conservador). La exención de $1.446/quincena (también en Banca Móvil) puede reducirlo; confirmar con banco o contador.",

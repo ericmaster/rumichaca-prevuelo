@@ -4,6 +4,12 @@ import type { ExpedienteInput, ExpedienteItem, ExpedienteResult, MotivoEnvio } f
 
 export const MOTIVOS_ENVIO: readonly MotivoEnvio[] = ["importacion", "anticipo", "otro"];
 
+export const MOTIVO_LABELS: Record<MotivoEnvio, string> = {
+  importacion: "Importación de bienes",
+  anticipo: "Anticipo a proveedor",
+  otro: "Otro",
+};
+
 export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
   const validation = checkInvoice(input.invoice);
   const extraIssues = input.extraIssues ?? [];
@@ -69,7 +75,7 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       state: motivo && MOTIVOS_ENVIO.includes(motivo) ? "OK" : "WARN",
       detail:
         motivo && MOTIVOS_ENVIO.includes(motivo)
-          ? `Motivo seleccionado: ${motivo}`
+          ? `Motivo seleccionado: ${MOTIVO_LABELS[motivo]}`
           : "Pendiente: lo aporta tu contador/banco (opcional elegirlo arriba)",
       source: "Banco Pichincha / catálogo SRI",
     },
@@ -89,7 +95,7 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       side: "EC",
       state: isdCalculated ? "OK" : "MISSING",
       detail: isdCalculated && input.isd.totalIsdUsd !== null
-        ? `ISD calculado: ${formatUsd(input.isd.totalIsdUsd)} (${input.isd.exemptionApplied ? "con exención — NO VERIFICADO" : "sin exención, caso conservador"})`
+        ? `ISD calculado: ${formatUsd(input.isd.totalIsdUsd)}${input.isd.exemptionApplied ? " (con exención — NO VERIFICADO)" : ""}`
         : hasBlocking
           ? "Bloqueado hasta corregir la factura (sin cálculo de ISD)"
           : "SIN FUENTE: faltan subpartidas por confirmar",

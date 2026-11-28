@@ -120,6 +120,13 @@ export interface IsdComputation {
 
 export type RouteId = "wire" | "fintech" | "belo";
 
+export interface RouteUsdEquivalent {
+  amount: number;
+  trmRate: number;
+  asOf: string | null;
+  source: string;
+}
+
 export interface RouteQuote {
   id: RouteId;
   label: string;
@@ -130,6 +137,7 @@ export interface RouteQuote {
   fxCostUsd: number | null;
   corresponsalUsd: number | null;
   providerReceives: { currency: "USD" | "COP"; amount: number } | null;
+  providerReceivesUsd?: RouteUsdEquivalent | null;
   timeNote: string;
   simulated: boolean;
   sources: string[];
@@ -148,6 +156,7 @@ export interface BeloQuoteInput {
   bidUsdtColt?: number | null;
   refRateCopPerUsd?: number | null;
   refRateLabel?: string;
+  refRateAsOf?: string | null;
   asOf?: string | null;
   beloSource?: string;
   refRateSource?: string;

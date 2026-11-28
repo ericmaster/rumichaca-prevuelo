@@ -639,6 +639,7 @@ export async function analyzeExtracted(
             bidUsdtColt: deps.prices.belo.bidUsdtColt,
             refRateCopPerUsd: deps.prices.trm.valor,
             refRateLabel: `TRM diaria vigente ${deps.prices.trm.desde}→${deps.prices.trm.hasta} (Superfinanciera)`,
+            refRateAsOf: new Date(deps.prices.trm.asOf).toISOString(),
             asOf: new Date(deps.prices.belo.asOf).toISOString(),
           }
         : undefined;

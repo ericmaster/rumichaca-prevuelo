@@ -153,7 +153,7 @@ export function StepUpload({
                 <div className="sample-actions">
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-outline-primary btn-sm"
                     disabled={uploading}
                     onClick={() => onUseSample(sample)}
                   >

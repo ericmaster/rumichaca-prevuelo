@@ -353,8 +353,8 @@ export function StepReview({
                 onChange={(e) => onChangeMotivo(e.target.value as MotivoEnvio | "")}
               >
                 <option value="">Sin especificar</option>
-                <option value="importacion">Importación</option>
-                <option value="anticipo">Anticipo</option>
+                <option value="importacion">Importación de bienes</option>
+                <option value="anticipo">Anticipo a proveedor</option>
                 <option value="otro">Otro</option>
               </select>
             </div>
@@ -379,7 +379,7 @@ export function StepReview({
               <span>Descripción</span>
               <span className="num">Cant.</span>
               <span className="num">Valor USD</span>
-              <span>Subpartida HS</span>
+              <span className="hs-col">Subpartida HS</span>
               <span />
             </div>
 

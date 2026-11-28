@@ -3,6 +3,7 @@ import {
   formatCop,
   formatDateOnlyEs,
   formatHs,
+  formatNumberEs,
   formatPct,
   formatSec,
   formatUsd,
@@ -54,10 +55,10 @@ function lineStatusInfo(line: AnalyzedLine): { label: string; dotCls: string } {
 
 function conciseLineSource(line: AnalyzedLine): string {
   if (line.status === "LISTADA") {
-    return "Acuerdo MPCEI-2026-0043-A (listado oficial)";
+    return "Acuerdo MPCEI-2026-0043-A";
   }
   if (line.status === "NO_LISTADA") {
-    return "SRI: tarifa general 5 % (no figura en el listado)";
+    return "SRI: tarifa general 5 %";
   }
   if (line.status === "PROPUESTA") {
     return "Propuesta de subpartida pendiente de confirmar";
@@ -174,13 +175,67 @@ export function StepPreflight({
   const pymeIsdText = !isBlocked ? buildPymeIsdSentence(result) : null;
 
   const expItems = result.expediente?.items ?? [];
-  const okCount = expItems.filter((i) => i.state === "OK").length;
-  const pendingCount = expItems.length - okCount;
-  const groupedChecklist: Array<{ title: string; items: ExpedienteItem[] }> = [
-    { title: "Ecuador", items: expItems.filter((i) => i.side === "EC") },
-    { title: "Colombia", items: expItems.filter((i) => i.side === "CO") },
-    { title: "General", items: expItems.filter((i) => i.side === "-") },
+  const okItems = expItems.filter((i) => i.state === "OK");
+  const pendingItems = expItems.filter((i) => i.state !== "OK");
+  const okCount = okItems.length;
+  const pendingCount = pendingItems.length;
+  const okLabel = `${okCount} ${okCount === 1 ? "listo" : "listos"}`;
+  const pendingLabel = `${pendingCount} ${pendingCount === 1 ? "pendiente" : "pendientes"}`;
+  const groupedPending: Array<{ title: string; items: ExpedienteItem[] }> = [
+    { title: "Ecuador", items: pendingItems.filter((i) => i.side === "EC") },
+    { title: "Colombia", items: pendingItems.filter((i) => i.side === "CO") },
+    { title: "General", items: pendingItems.filter((i) => i.side === "-") },
   ].filter((g) => g.items.length > 0);
+
+  function renderChecklistItem(item: ExpedienteItem) {
+    return (
+      <li key={item.id} className={`checklist-item state-${item.state.toLowerCase()}`}>
+        <ExpedienteIcon state={item.state} />
+        <div className="checklist-body">
+          <div className="checklist-title-row">
+            <span className="checklist-label-wrap">
+              <strong>{item.label}</strong>
+              <span
+                className="info-tip"
+                title={`Fuente: ${item.source}`}
+                aria-label={`Fuente: ${item.source}`}
+              >
+                ⓘ
+              </span>
+            </span>
+            {item.id === "motivo" && item.state !== "OK" && !isBlocked && (
+              <div className="inline-action">
+                <label htmlFor="exp-motivo-select" className="sr-only">
+                  Seleccionar motivo del envío
+                </label>
+                <select
+                  id="exp-motivo-select"
+                  value={motivo}
+                  disabled={loading}
+                  onChange={(e) => onChangeMotivo(e.target.value as MotivoEnvio | "")}
+                >
+                  <option value="">Elegir motivo…</option>
+                  <option value="importacion">Importación de bienes</option>
+                  <option value="anticipo">Anticipo a proveedor</option>
+                  <option value="otro">Otro</option>
+                </select>
+              </div>
+            )}
+            {(item.id === "factura" || item.id === "subpartidas") && item.state === "MISSING" && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={onBackToReview}
+              >
+                Editar
+              </button>
+            )}
+          </div>
+          <span className="cite">{item.detail}</span>
+        </div>
+      </li>
+    );
+  }
 
   return (
     <section className="step-section" aria-labelledby="preflight-title">
@@ -218,11 +273,6 @@ export function StepPreflight({
               <li key={reason}>{reason}</li>
             ))}
           </ul>
-          <div className="block-panel-actions">
-            <button type="button" className="btn btn-primary" onClick={onBackToReview}>
-              Volver a revisar datos
-            </button>
-          </div>
         </div>
       )}
 
@@ -273,12 +323,6 @@ export function StepPreflight({
                   <span>Aplicar exención $1.446/quincena</span>
                   <span className="badge badge-warn">NO VERIFICADO</span>
                 </label>
-
-                <p className="cite-small">
-                  {result.isd.exemptionApplied
-                    ? "Exención quincenal de $1.446 aplicada (supuesto pro rata, no verificado con contador)."
-                    : "Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador."}
-                </p>
 
                 <div className="cite-small">
                   Listado oficial: Acuerdo MPCEI-2026-0043-A · vigente desde{" "}
@@ -490,16 +534,36 @@ export function StepPreflight({
                         </div>
 
                         <div className="route-card-sub">
-                          <span>
-                            Proveedor recibe{" "}
-                            <strong className="amount">
-                              {route.providerReceives
-                                ? route.providerReceives.currency === "COP"
-                                  ? formatCop(route.providerReceives.amount)
-                                  : formatUsd(route.providerReceives.amount)
-                                : "—"}
-                            </strong>
-                          </span>
+                          <div className="route-receives-wrap">
+                            <span>
+                              Proveedor recibe{" "}
+                              <strong className="amount">
+                                {route.providerReceives
+                                  ? route.providerReceives.currency === "COP"
+                                    ? formatCop(route.providerReceives.amount)
+                                    : formatUsd(route.providerReceives.amount)
+                                  : "—"}
+                              </strong>
+                            </span>
+                            {route.providerReceives?.currency === "COP" && (
+                              <span
+                                className="route-cop-equiv"
+                                title={route.providerReceivesUsd?.source ?? undefined}
+                              >
+                                {route.providerReceivesUsd?.asOf ? (
+                                  <>
+                                    ≈ <span className="amount">{formatUsd(route.providerReceivesUsd.amount)}</span> a TRM{" "}
+                                    <span className="amount">
+                                      {formatNumberEs(route.providerReceivesUsd.trmRate, 2)}
+                                    </span>{" "}
+                                    ({formatDateOnlyEs(route.providerReceivesUsd.asOf)})
+                                  </>
+                                ) : (
+                                  "SIN FUENTE: no comparo en USD"
+                                )}
+                              </span>
+                            )}
+                          </div>
                           {!route.unavailable && route.costBeforeIsdUsd !== null && (
                             <span className="muted route-card-breakdown">
                               Comisión/spread{" "}
@@ -555,63 +619,24 @@ export function StepPreflight({
                     Expediente previo al pago
                   </span>
                   <span className="checklist-summary-count">
-                    {okCount} listos · {pendingCount} pendientes
+                    {okLabel} · {pendingLabel}
                   </span>
                 </summary>
 
                 <div className="checklist-groups">
-                  {groupedChecklist.map((group) => (
+                  {groupedPending.map((group) => (
                     <div key={group.title} className="checklist-group">
                       <h3 className="checklist-group-title">{group.title}</h3>
-                      <ul className="checklist">
-                        {group.items.map((item) => (
-                          <li
-                            key={item.id}
-                            className={`checklist-item state-${item.state.toLowerCase()}`}
-                          >
-                            <ExpedienteIcon state={item.state} />
-                            <div className="checklist-body">
-                              <div className="checklist-title-row">
-                                <strong>{item.label}</strong>
-                                {item.id === "motivo" && item.state !== "OK" && !isBlocked && (
-                                  <div className="inline-action">
-                                    <label htmlFor="exp-motivo-select" className="sr-only">
-                                      Seleccionar motivo del envío
-                                    </label>
-                                    <select
-                                      id="exp-motivo-select"
-                                      value={motivo}
-                                      disabled={loading}
-                                      onChange={(e) =>
-                                        onChangeMotivo(e.target.value as MotivoEnvio | "")
-                                      }
-                                    >
-                                      <option value="">Elegir motivo…</option>
-                                      <option value="importacion">Importación</option>
-                                      <option value="anticipo">Anticipo</option>
-                                      <option value="otro">Otro</option>
-                                    </select>
-                                  </div>
-                                )}
-                                {(item.id === "factura" || item.id === "subpartidas") &&
-                                  item.state === "MISSING" && (
-                                    <button
-                                      type="button"
-                                      className="btn btn-secondary btn-sm"
-                                      onClick={onBackToReview}
-                                    >
-                                      Editar
-                                    </button>
-                                  )}
-                              </div>
-                              <span className="cite">{item.detail}</span>
-                              <span className="cite">{item.source}</span>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
+                      <ul className="checklist">{group.items.map(renderChecklistItem)}</ul>
                     </div>
                   ))}
+
+                  {okItems.length > 0 && (
+                    <details className="checklist-ok-details">
+                      <summary>{okLabel}</summary>
+                      <ul className="checklist">{okItems.map(renderChecklistItem)}</ul>
+                    </details>
+                  )}
                 </div>
               </details>
             </section>
@@ -622,7 +647,6 @@ export function StepPreflight({
           <div className="aside-card">
             <div className="aside-head">
               <span className="aside-title">Resumen</span>
-              <span className={`badge ${statusMeta.cls}`}>{statusMeta.label}</span>
             </div>
 
             <div className="aside-metric">
@@ -658,6 +682,21 @@ export function StepPreflight({
                     ? formatCop(activeRoute.providerReceives.amount)
                     : formatUsd(activeRoute.providerReceives.amount)}
                 </strong>
+                {activeRoute.providerReceives.currency === "COP" && (
+                  <span className="route-cop-equiv">
+                    {activeRoute.providerReceivesUsd?.asOf ? (
+                      <>
+                        ≈ <span className="amount">{formatUsd(activeRoute.providerReceivesUsd.amount)}</span> a TRM{" "}
+                        <span className="amount">
+                          {formatNumberEs(activeRoute.providerReceivesUsd.trmRate, 2)}
+                        </span>{" "}
+                        ({formatDateOnlyEs(activeRoute.providerReceivesUsd.asOf)})
+                      </>
+                    ) : (
+                      "SIN FUENTE: no comparo en USD"
+                    )}
+                  </span>
+                )}
               </div>
             )}
 
@@ -707,28 +746,30 @@ export function StepPreflight({
         </aside>
       </div>
 
-      <div className="sticky-mobile-bar">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          disabled={loading}
-          onClick={onBackToReview}
-        >
-          Editar
-        </button>
+      <div className={`sticky-mobile-bar ${isBlocked ? "is-single" : ""}`}>
         {isBlocked ? (
-          <button type="button" className="btn btn-primary" onClick={onBackToReview}>
+          <button type="button" className="btn btn-primary btn-full" onClick={onBackToReview}>
             Corregir factura
           </button>
         ) : (
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!canContinue}
-            onClick={onContinueToDecision}
-          >
-            Continuar a decisión
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={loading}
+              onClick={onBackToReview}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!canContinue}
+              onClick={onContinueToDecision}
+            >
+              Continuar a decisión
+            </button>
+          </>
         )}
       </div>
     </section>

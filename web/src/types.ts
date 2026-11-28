@@ -89,6 +89,13 @@ export interface IsdComputation {
   asOf: string;
 }
 
+export interface RouteUsdEquivalent {
+  amount: number;
+  trmRate: number;
+  asOf: string | null;
+  source: string;
+}
+
 export interface RouteQuote {
   id: RouteId;
   label: string;
@@ -99,6 +106,7 @@ export interface RouteQuote {
   fxCostUsd: number | null;
   corresponsalUsd: number | null;
   providerReceives: { currency: "USD" | "COP"; amount: number } | null;
+  providerReceivesUsd?: RouteUsdEquivalent | null;
   timeNote: string;
   simulated: boolean;
   sources: string[];

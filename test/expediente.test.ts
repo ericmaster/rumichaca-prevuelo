@@ -67,7 +67,7 @@ describe("expediente", () => {
     expect(motivoItem?.state).toBe("WARN");
     expect(motivoItem?.detail.toLowerCase()).toContain("pendiente: lo aporta tu contador/banco");
     expect(isdItem?.detail).toContain("USD 350,00");
-    expect(isdItem?.detail).toContain("sin exención");
+    expect(isdItem?.detail).not.toContain("sin exención");
     expect(g323Item?.detail).toContain("umbral por confirmar");
   });
 

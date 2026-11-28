@@ -16,7 +16,7 @@ export const SAMPLE_DOCS: readonly SampleDocDef[] = [
   {
     id: "resinas-pdf",
     title: "Resinas y Envases Andinos",
-    subtitle: "PDF comercial · 2 líneas (2,5% + 5%) · USD 10.000",
+    subtitle: "PDF comercial · 2 líneas (2,5 % + 5 %) · USD 10.000",
     tag: "PDF con texto",
     kind: "pdf",
     mimeType: "application/pdf",
@@ -48,17 +48,10 @@ export const SAMPLE_DOCS: readonly SampleDocDef[] = [
   },
 ];
 
-const SUPPLIERS = [
-  { name: "Polímeros del Valle S.A.S. (SIMULADO)", taxId: "901.245.618-3" },
-  { name: "Química Industrial de Nariño S.A.S. (SIMULADO)", taxId: "900.812.409-7" },
-  { name: "Textiles y Fibras de Antioquia S.A.S. (SIMULADO)", taxId: "901.554.321-9" },
-  { name: "Laboratorios del Cauca S.A.S. (SIMULADO)", taxId: "900.641.280-1" },
-];
-
 const BUYERS = [
-  { name: "Empaques Andinos Cía. Ltda. (SIMULADO)", taxId: "1791240581001" },
-  { name: "Distribuidora Pichincha Norte S.A. (SIMULADO)", taxId: "1792819402001" },
-  { name: "Manufacturas del Carchi Cía. Ltda. (SIMULADO)", taxId: "0491502843001" },
+  { name: "Empaques Andinos Cía. Ltda.", taxId: "1791240581001" },
+  { name: "Distribuidora Pichincha Norte S.A.", taxId: "1792819402001" },
+  { name: "Manufacturas del Carchi Cía. Ltda.", taxId: "0491502843001" },
 ];
 
 interface ProductPreset {
@@ -68,58 +61,119 @@ interface ProductPreset {
   quantities: number[];
 }
 
-// Subpartidas verificadas contra data/isd_annex.json (listadas 2,5% / 0% y no listadas 5%)
-const LISTED_PRODUCTS: ProductPreset[] = [
-  {
-    description: "Resina de polipropileno virgen grado inyección (sacos 25 kg)",
-    hsDeclared: "3902.10.00.00",
-    unitPrice: 1.5,
-    quantities: [2000, 4000, 5000],
-  },
-  {
-    description: "Polietileno de alta densidad HDPE en gránulos",
-    hsDeclared: "3901.20.00.00",
-    unitPrice: 1.6,
-    quantities: [2500, 3000, 4000],
-  },
-  {
-    description: "Soda cáustica sólida en escamas grado industrial",
-    hsDeclared: "2815.11.00.00",
-    unitPrice: 1.2,
-    quantities: [2500, 3000, 5000],
-  },
-  {
-    description: "Papel kraft crudo en bobinas para embalaje",
-    hsDeclared: "4804.11.00.00",
-    unitPrice: 1.25,
-    quantities: [2000, 4000],
-  },
-  {
-    description: "Medicamentos con penicilina amoxicilina 500 mg (0% sector farmacéutico)",
-    hsDeclared: "3004.10.10.00",
-    unitPrice: 2.0,
-    quantities: [1500, 2500],
-  },
-];
+interface SectorPreset {
+  supplier: { name: string; taxId: string };
+  listed: ProductPreset[];
+  notListed: ProductPreset[];
+}
 
-const NOT_LISTED_PRODUCTS: ProductPreset[] = [
+// Subpartidas verificadas contra data/isd_annex.json (listadas 2,5 % / 0 % y no listadas 5 %)
+const SECTOR_PRESETS: readonly SectorPreset[] = [
   {
-    description: "Envases plásticos PET con tapa rosca 500 ml",
-    hsDeclared: "3923.30.00.00",
-    unitPrice: 0.2,
-    quantities: [10000, 15000, 20000],
+    supplier: { name: "Polímeros del Valle S.A.S.", taxId: "901.245.618-3" },
+    listed: [
+      {
+        description: "Resina de polipropileno virgen grado inyección (sacos 25 kg)",
+        hsDeclared: "3902.10.00.00",
+        unitPrice: 1.5,
+        quantities: [2000, 4000, 5000],
+      },
+      {
+        description: "Polietileno de alta densidad HDPE en gránulos",
+        hsDeclared: "3901.20.00.00",
+        unitPrice: 1.6,
+        quantities: [2500, 3000, 4000],
+      },
+    ],
+    notListed: [
+      {
+        description: "Envases plásticos PET con tapa rosca 500 ml",
+        hsDeclared: "3923.30.00.00",
+        unitPrice: 0.2,
+        quantities: [10000, 15000, 20000],
+      },
+      {
+        description: "Vajilla plástica reutilizable para servicio de alimentos",
+        hsDeclared: "3924.10.90.00",
+        unitPrice: 0.5,
+        quantities: [4000, 6000, 8000],
+      },
+    ],
   },
   {
-    description: "Vajilla plástica reutilizable para servicio de alimentos",
-    hsDeclared: "3924.10.90.00",
-    unitPrice: 0.5,
-    quantities: [4000, 6000, 8000],
+    supplier: { name: "Química Industrial de Nariño S.A.S.", taxId: "900.812.409-7" },
+    listed: [
+      {
+        description: "Soda cáustica sólida en escamas grado industrial",
+        hsDeclared: "2815.11.00.00",
+        unitPrice: 1.2,
+        quantities: [2500, 3000, 5000],
+      },
+      {
+        description: "Polietileno de alta densidad HDPE en gránulos",
+        hsDeclared: "3901.20.00.00",
+        unitPrice: 1.6,
+        quantities: [2500, 3000, 4000],
+      },
+    ],
+    notListed: [
+      {
+        description: "Envases plásticos PET con tapa rosca 500 ml",
+        hsDeclared: "3923.30.00.00",
+        unitPrice: 0.2,
+        quantities: [10000, 15000, 20000],
+      },
+    ],
   },
   {
-    description: "Tornillos y pernos roscados de acero inoxidable",
-    hsDeclared: "7318.15.90.00",
-    unitPrice: 0.25,
-    quantities: [8000, 12000],
+    supplier: { name: "Empaques e Insumos de Antioquia S.A.S.", taxId: "901.554.321-9" },
+    listed: [
+      {
+        description: "Papel kraft crudo en bobinas para embalaje",
+        hsDeclared: "4804.11.00.00",
+        unitPrice: 1.25,
+        quantities: [2000, 4000],
+      },
+      {
+        description: "Resina de polipropileno virgen grado inyección (sacos 25 kg)",
+        hsDeclared: "3902.10.00.00",
+        unitPrice: 1.5,
+        quantities: [2000, 4000],
+      },
+    ],
+    notListed: [
+      {
+        description: "Envases plásticos PET con tapa rosca 500 ml",
+        hsDeclared: "3923.30.00.00",
+        unitPrice: 0.2,
+        quantities: [10000, 15000],
+      },
+      {
+        description: "Tornillos y pernos roscados de acero inoxidable",
+        hsDeclared: "7318.15.90.00",
+        unitPrice: 0.25,
+        quantities: [8000, 12000],
+      },
+    ],
+  },
+  {
+    supplier: { name: "Laboratorios del Cauca S.A.S.", taxId: "900.641.280-1" },
+    listed: [
+      {
+        description: "Medicamentos con penicilina amoxicilina 500 mg",
+        hsDeclared: "3004.10.10.00",
+        unitPrice: 2.0,
+        quantities: [1500, 2500],
+      },
+    ],
+    notListed: [
+      {
+        description: "Envases plásticos PET con tapa rosca 500 ml",
+        hsDeclared: "3923.30.00.00",
+        unitPrice: 0.2,
+        quantities: [10000, 15000],
+      },
+    ],
   },
 ];
 
@@ -128,11 +182,12 @@ function pick<T>(arr: readonly T[]): T {
 }
 
 export function generateRandomInvoice(): ExtractedInvoice {
-  const supplier = pick(SUPPLIERS);
+  const sector = pick(SECTOR_PRESETS);
+  const supplier = sector.supplier;
   const buyer = pick(BUYERS);
   const numSeq = String(Math.floor(100 + Math.random() * 899));
-  const listed = pick(LISTED_PRODUCTS);
-  const notListed = pick(NOT_LISTED_PRODUCTS);
+  const listed = pick(sector.listed);
+  const notListed = pick(sector.notListed);
 
   const q1 = pick(listed.quantities);
   const q2 = pick(notListed.quantities);
@@ -154,10 +209,10 @@ export function generateRandomInvoice(): ExtractedInvoice {
     },
   ];
 
-  // 40% de probabilidad de añadir una tercera línea listada sin repetir
-  if (Math.random() < 0.4) {
-    const others = LISTED_PRODUCTS.filter((p) => p.hsDeclared !== listed.hsDeclared);
-    const extra = pick(others);
+  // 40 % de probabilidad de añadir una tercera línea listada del mismo rubro sin repetir
+  const otherListed = sector.listed.filter((p) => p.hsDeclared !== listed.hsDeclared);
+  if (otherListed.length > 0 && Math.random() < 0.4) {
+    const extra = pick(otherListed);
     const q3 = pick(extra.quantities);
     const v3 = Math.round(q3 * extra.unitPrice * 100) / 100;
     lines.push({

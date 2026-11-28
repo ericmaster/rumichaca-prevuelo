@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { formatDateTimeEs, formatMs, formatNumberEs, formatUsd, shortHash } from "../format";
+import { formatDateTimeEs, formatNumberEs, formatSec, formatUsd, shortHash } from "../format";
 import type {
   AnalyzeResponse,
   ArenaCaseMeta,
@@ -226,7 +226,7 @@ export function JuradoPage() {
       ? [
           {
             label: "Latencia p50 / p95",
-            val: `${formatMs(data.counters.p50Ms)} / ${formatMs(data.counters.p95Ms)}`,
+            val: `${formatSec(data.counters.p50Ms)} / ${formatSec(data.counters.p95Ms)}`,
           },
         ]
       : []),
@@ -330,7 +330,7 @@ export function JuradoPage() {
           )}
 
           {arenaResults.length > 0 && (
-            <table className="clean-table">
+            <table className="clean-table rvs-table">
               <caption className="sr-only">Resultados por caso de la arena de evaluación</caption>
               <thead>
                 <tr>
@@ -354,7 +354,7 @@ export function JuradoPage() {
                       </td>
                       <td data-label="Estado">{r.httpError ? "HTTP error" : r.gotStatus}</td>
                       <td data-label="Latencia" className="num amount">
-                        {formatMs(r.latencyMs)}
+                        {formatSec(r.latencyMs)}
                       </td>
                     </tr>
                   );
@@ -422,7 +422,7 @@ export function JuradoPage() {
             <h2 id="sec-rvs">Real vs simulado</h2>
             <span className="muted">Transparencia de fuentes y alcances</span>
           </div>
-          <table className="clean-table">
+          <table className="clean-table rvs-table">
             <caption className="sr-only">Matriz de componentes reales y simulados</caption>
             <thead>
               <tr>
@@ -514,7 +514,7 @@ export function JuradoPage() {
           >
             <div className="amount">
               <strong>Estado: {attackResult.status}</strong> · Latencia{" "}
-              {formatMs(attackResult.latencyMs.total)} · ISD:{" "}
+              {formatSec(attackResult.latencyMs.total)} · ISD:{" "}
               {attackResult.isd?.totalIsdUsd !== null && attackResult.isd?.totalIsdUsd !== undefined
                 ? formatUsd(attackResult.isd.totalIsdUsd)
                 : "SIN FUENTE"}
@@ -575,7 +575,7 @@ export function JuradoPage() {
               {blindLatest.ok}/{blindLatest.total} correctas · {formatDateTimeEs(blindLatest.ranAt)}
             </p>
             <p className="muted" style={{ marginBottom: 8 }}>
-              p50 {formatMs(blindLatest.p50Ms)} · p95 {formatMs(blindLatest.p95Ms)} · modelo{" "}
+              p50 {formatSec(blindLatest.p50Ms)} · p95 {formatSec(blindLatest.p95Ms)} · modelo{" "}
               {blindLatest.model} · bloqueadas {blindLatest.blocked} · errores {blindLatest.errors} ·
               origen {blindLatest.source}
             </p>

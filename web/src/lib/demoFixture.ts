@@ -131,6 +131,12 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
       fxCostUsd: 163.56,
       corresponsalUsd: 0,
       providerReceives: { currency: "COP", amount: 34412400 },
+      providerReceivesUsd: {
+        amount: 9836.44,
+        trmRate: 3498.46,
+        asOf: "2026-11-28T03:00:00.000Z",
+        source: "TRM diaria vigente 2026-11-28→2026-11-30 (Superfinanciera)",
+      },
       timeNote: "Sin dato público",
       simulated: false,
       sources: ["API pública Belo (USDT/COLt bid 3.441,24)", "TRM diaria Superfinanciera 3.498,46"],
@@ -177,7 +183,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "Motivo de envío (catálogo SRI)",
         side: "EC",
         state: "OK",
-        detail: "Motivo seleccionado: importacion",
+        detail: "Motivo seleccionado: Importación de bienes",
         source: "Banco Pichincha / catálogo SRI",
       },
       {
@@ -193,7 +199,7 @@ export const FIXTURE_ANALYZE_RESULT: AnalyzeResponse = {
         label: "Cálculo ISD con fuente",
         side: "EC",
         state: "OK",
-        detail: "ISD calculado: USD 350,00 (sin exención, caso conservador)",
+        detail: "ISD calculado: USD 350,00",
         source: "SRI / Acuerdo MPCEI-2026-0043-A",
       },
       {
@@ -303,7 +309,7 @@ export const FIXTURE_BLOCKED_RESULT: AnalyzeResponse = {
         label: "Motivo de envío (catálogo SRI)",
         side: "EC",
         state: "OK",
-        detail: "Motivo seleccionado: importacion",
+        detail: "Motivo seleccionado: Importación de bienes",
         source: "Banco Pichincha / catálogo SRI",
       },
       {
