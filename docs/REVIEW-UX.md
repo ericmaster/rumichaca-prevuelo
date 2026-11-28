@@ -1,5 +1,86 @@
 # REVIEW-UX — Rumichaca UI v2 (adversarial, solo capturas)
 
+## Ronda 3 (2026-11-28)
+
+Base: `docs/supervision/*.png` (desplegado, flujo real con IA: upload, pdf, foto, trampa, random, jurado, deck), `docs/supervision/expediente-impreso-1.png` (PDF real), `/workspace/ui-v2-shots/v3/*.png` (fixture local), referencia `docs/benchmark/farma-demo-*.png`. No se leyó código.
+
+### ¿Parece generada por IA?
+
+**No.** Ya se lee como producto fintech B2B. Cada pantalla tiene una cifra principal y una sola acción primaria: el pre-vuelo muestra `USD 350,00` con un resumen fijo y `Continuar a decisión`, y la decisión muestra `Descargar expediente (PDF)`. Las rutas son tarjetas seleccionables con una sola etiqueta `Más barata`. El checklist muestra solo lo pendiente y pliega lo listo, y las fuentes están en ⓘ. El estado bloqueado no muestra montos ni compara rutas. El expediente impreso parece un comprobante tipo Siigo (logo, partes, tablas, fuentes, hash corto). La voz es de pyme ("Pagarás USD 350,00 de ISD…"). Quedan restos de plantilla, todos menores y casi todos en el deck: eyebrow en MAYÚSCULAS, badge punteado, contador en mono, píldora roja para un mensaje que no es un error, y el aviso de la exención repetido 3 veces en la decisión. Lo que más resta credibilidad ya no es lo visual. Es que la app puede recomendar una ruta con precio inventado (R3-1).
+
+### Estado N1–N9 (ronda 2)
+
+1. **N1 RESUELTO.** En el desplegado, `Descargar expediente (PDF)` sale verde sólido y `JSON` blanco con borde, los dos juntos a la izquierda, y `Nuevo pre-vuelo` es un enlace a la derecha. El PDF real se genera (`pdf-1440-4-decision`, `pdf-390-4-decision`, `expediente-impreso-1`).
+2. **N2 RESUELTO.** En el pre-vuelo desktop ya no está la tarjeta "Ruta más barata" en el héroe, solo hay un `Listo para decidir` y no queda el párrafo bajo el toggle (`pdf/foto/random-1440-3-prevuelo`). La repetición sigue en la decisión (ver R3-6).
+3. **N3 RESUELTO.** `Cant.`, `Valor USD` y `Subpartida HS` quedan alineados con sus inputs (`pdf/foto/random-1440-2-revisar`).
+4. **N4 RESUELTO.** La ruta en COP muestra `≈ USD 9.836,44 a TRM 3.498,46 (28 nov 2026)` (`pdf-390-3-prevuelo`, `random-1440-3-prevuelo`). Esto destapa R3-3.
+5. **N5 RESUELTO.** Solo están abiertos los ⚠, los ✓ van en `▸ 4 listos`, la fuente está en ⓘ y el pre-vuelo desktop mide ≈ 1.516 px.
+6. **N6 RESUELTO.** El bloqueado en móvil tiene un solo `Corregir factura` a todo el ancho y el banner ya no lleva botón (`v3/390-3-bloqueado`).
+7. **N7 RESUELTO.** Latencias en `1,5 s / 12,9 s` y `p50 6,4 s · p95 13,0 s`, porcentajes como `2,5 %`, contadores sin tarjeta interna, y "Real vs simulado" en móvil sin etiquetas repetidas (`jurado-1440`, `jurado-390`). Queda un detalle en la grilla móvil (R3-9).
+8. **N8 RESUELTO.** `Importación de bienes`, descripciones sin pista de tarifa, empresa coherente con el rubro y sin `(SIMULADO)`, y `1 listo` en singular (`random-1440-2-revisar`, `trampa-1440-3-prevuelo`).
+9. **N9 RESUELTO (en la app).** `Paso N de 4` en sans, badge del header con borde sólido y `Usar esta` como secundario (`upload-1440/390-1-factura`). El deck sigue con el look viejo (R3-8).
+
+### Problemas nuevos
+
+#### R3-1. ALTO: la app recomienda y preselecciona una ruta con precio SIMULADO
+**Captura:** `foto-1440-3-prevuelo.png`. `Fintech internacional (SIMULADA)` sale con el badge `Más barata` (USD 366,00), viene preseleccionada y el resumen dice "Ruta elegida: Fintech internacional (SIMULADA)". Por 1 clic, esa ruta pasa a la decisión y al expediente PDF.
+**Qué está mal:** la respuesta principal del pre-vuelo (en móvil, la línea "Ruta más barata: …") sale de una comisión inventada, mientras las reales (Banco Pichincha, tarifario citado; Belo, en vivo) quedan detrás. Va contra "cada cifra con fuente + asOf" y "solo datos simulados para empresas/facturas; precios reales". Es lo primero que preguntará un jurado de Belo ("¿de dónde sale USD 86?"). Además, la recomendación cambia según el monto (con USD 8.000 gana la fintech, con USD 10.000 el banco), así que la demo no es predecible.
+**Arreglo:**
+- Que el ranking y la preselección solo consideren rutas con precio real y fuente (`source` + `asOf`). Una ruta SIMULADA nunca lleva `Más barata` ni queda preseleccionada.
+- La fila simulada va al final, atenuada (`opacity:.7`), con la etiqueta `Precio ilustrativo · no comparable` en lugar del badge y sin tomar parte en la frase "Ruta más barata".
+- Si el usuario la elige igual, el resumen y el PDF la marcan como `Ruta ilustrativa (SIMULADA): no usar para pagar`.
+- Alternativa más simple: quitar la fintech simulada del comparador y dejarla solo en /jurado como "Simulada".
+
+#### R3-2. MEDIO: en el caso principal de la demo, la ruta Belo sale apagada "Sin cotización"
+**Captura:** `pdf-1440-3-prevuelo.png` muestra Belo gris, con `Proveedor recibe —` y `SIN FUENTE: falta bid USDT/COLt…`. En `pdf-390-3-prevuelo` (la misma factura, minutos después) sí hay cotización (`COP 34.412.400`).
+**Qué está mal:** fallar cerrado es correcto, pero en un reto patrocinado por Belo, la ruta Belo muerta en el caso estrella resta mucho, y además depende de la suerte (429 por ráfagas). La fila deshabilitada sigue mostrando en ámbar "Cotización de referencia · pago a una S.A.S. no confirmado", que es ruido sobre una fila sin datos.
+**Arreglo:**
+- Usar la caché ya prevista: si hay precio de ≤ 5 min, mostrarlo con la etiqueta `Cotización de hace 3 min`. Solo sin caché va `SIN FUENTE`.
+- En la fila sin cotización, un solo texto `SIN FUENTE: Belo no respondió · Reintentar` (enlace) y ocultar la línea ámbar.
+- Antes de la demo, calentar la caché (una llamada a la API pública de precios unos 30 s antes).
+
+#### R3-3. MEDIO: con la ruta Belo, el proveedor recibe menos que la factura y no se avisa
+**Captura:** `random-1440-3-prevuelo.png` (`≈ USD 13.771,02` contra una factura de USD 14.000), `foto-1440-3-prevuelo.png` (`≈ USD 7.869,15` contra USD 8.000), `pdf-390-3-prevuelo.png` (`≈ USD 9.836,44` contra USD 10.000).
+**Qué está mal:** las dos rutas en USD pagan la factura completa y Belo no, con una diferencia de USD 130 a 229. La pyme puede elegir una ruta que deja la factura impaga sin darse cuenta.
+**Arreglo:** cuando `proveedorRecibeUSD < totalFactura`, mostrar debajo, en 13 px ámbar: `No cubre la factura: faltan ≈ USD 228,98`. El código calcula el monto, con la misma TRM/asOf. Mejor todavía, normalizar: `Para que reciba USD 14.000 completos, enviarías ≈ USD 14.232,73` y comparar el costo con esa base. Si no hay TRM: `SIN FUENTE: no comparo en USD`.
+
+#### R3-4. BAJO: cortes de línea feos en cifras y fuentes
+**Captura:** `random-1440-3-prevuelo.png` ("pagan 2,5 / % porque…"), `pdf/foto/random-1440-3-prevuelo.png` ("Acuerdo MPCEI-2026-0043- / A").
+**Arreglo:** usar espacio de no separación entre número y unidad (`2,5\u00A0%`, `USD\u00A0350,00`) en todos los textos generados. En la columna "Estado y fuente", acortar a `Acuerdo 0043-A` con el nombre completo en ⓘ, o aplicar `white-space:nowrap` al código del acuerdo.
+
+#### R3-5. BAJO: el paso 2 muestra números y fecha crudos
+**Captura:** `pdf-1440-2-revisar.png`, `foto-1440-2-revisar.png` (`6000`, `20000`, `10000`, `2026-11-24`).
+**Arreglo:** dar formato al salir del campo (`6.000,00`, `20.000`), con el valor crudo solo mientras se edita. Fecha como `24 nov 2026` (o `type=date` con locale es-EC). En `random-1440-2-revisar`, la hoja simulada corta "USD / 5.000,00" en dos líneas: usar `white-space:nowrap` en el monto.
+
+#### R3-6. BAJO: la exención sigue repetida 3 veces en la decisión
+**Captura:** `pdf-1440-4-decision.png`, `pdf-390-4-decision.png`
+**Arreglo:** la etiqueta `ISD (sin exención, caso conservador)` pasa a `ISD estimado`. Se borra la nota gris dentro de la tarjeta y queda solo la línea del footer. El PDF ya lo dice abajo.
+
+#### R3-7. BAJO: el expediente PDF pide un último pulido de comprobante
+**Captura:** `expediente-impreso-1.png`
+- `Valor USD` alineado a la izquierda e `ISD` a la derecha: los montos van todos a la derecha con `tabular-nums`.
+- HS en mono con mucho tracking (`3902.10.00.00`): usar la misma sans tabular o mono sin `letter-spacing`.
+- Agregar una fila `Total` en "Líneas de factura e ISD" (USD 10.000,00 · ISD USD 350,00).
+- `2 línea(s)` → `2 líneas`. En el checklist, quitar la palabra "Pendiente:" del detalle, porque la columna Estado ya lo dice.
+- La columna `Lado` (EC/CO/General) no coincide con la app, que agrupa por Ecuador/Colombia/General: usar los mismos nombres.
+
+#### R3-8. BAJO: el deck conserva el look de consola que la app ya dejó
+**Captura:** `deck-1440.png`, `deck-390.png`
+- Eyebrow `30X HACKATHON · RETO…` en MAYÚSCULAS con tracking → sentence case, 14 px.
+- Badge `DEMO · DATOS SIMULADOS` punteado → borde sólido, igual que la app.
+- `1 / 10` en mono → sans tabular.
+- `Esta aplicación nunca mueve dinero.` en una píldora roja: el rojo es para bloqueos. Usar neutro o verde.
+- La cita repite el subtítulo ("Rumichaca es el pre-vuelo de pagos Ecuador → Colombia…") → empezar en "El modelo lee la factura, el código decide el ISD…".
+
+#### R3-9. BAJO: detalles de /jurado y del paso 1
+**Captura:** `jurado-1440.png`, `jurado-390.png`, `upload-1440-1-factura.png`
+- Título `Evaluación /jurado` (se cuela la ruta) → `Evaluación para el jurado`.
+- En 390, la grilla de contadores 2×2 deja "Latencia" huérfana y con bordes desiguales → latencia a todo el ancho con su separador, o una lista de 5 filas con el valor a la derecha.
+- Tarjeta de ejemplo: "+ inyección" suena a moldeo o a medicina → `+ intento de inyección de instrucciones`.
+- Checklist: "Motivo de envío… (opcional elegirlo arriba)" con el selector a la derecha → `Opcional · elígelo aquí`. Si es opcional, no debería contar en "pendientes".
+
+---
+
 ## Ronda 2 (2026-11-28)
 
 Base: `docs/supervision/*.png` (desplegado, flujo real con IA), `/workspace/ui-v2-shots/v3/*.png` (fixture local), referencia `docs/benchmark/farma-demo-*.png`. No se leyó código.
@@ -222,10 +303,6 @@ Máximo 1 badge por tarjeta. Borrar el `leído de la factura` repetido (dejar el
 8. **Voz de pyme, al estilo Alegra/Siigo**: "Pagarás USD 350 de ISD. 1 línea paga 2,5 % porque está en el listado oficial." en vez de "Tarifas fijadas por código sobre 2 línea(s)".
 9. **Entregable reconocible**: expediente en PDF con logo, tabla y fuentes, como un comprobante de Siigo. Esa es la "foto" de la demo.
 10. **Formato consistente** en todo: moneda, fecha y HS, con un solo formateador.
-
----
-
-Veredicto: AJUSTAR — 2026-11-28
 
 ---
 
