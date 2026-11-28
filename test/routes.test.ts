@@ -35,15 +35,21 @@ describe("routes", () => {
 
     expect(b.unavailable).toBeUndefined();
     expect(b.fxCostUsd).not.toBeNull();
-    expect(Math.abs((b.fxCostUsd ?? 0) - 166.28)).toBeLessThanOrEqual(0.01);
-    expect(b.providerReceives).toEqual({ currency: "COP", amount: 34984600 });
+    expect(Math.abs((b.fxCostUsd ?? 0) - 163.56)).toBeLessThanOrEqual(0.01);
+    expect(b.providerReceives).toEqual({ currency: "COP", amount: 34412400 });
     expect(b.notes.some((n) => n.includes("estimado: comisión/red no publicada"))).toBe(true);
+    expect(b.notes.some((n) => n.includes("1 USD ≈ 1 USDT"))).toBe(true);
     expect(b.asOf).toBe("2026-11-27T19:00:00-05:00");
 
     const missing = routeBelo(10000, { refRateCopPerUsd: 3498.46 });
     expect(missing.unavailable).toBe(true);
     expect(missing.costBeforeIsdUsd).toBeNull();
     expect(missing.providerReceives).toBeNull();
+
+    const inverted = routeBelo(10000, { bidUsdtColt: 3700, refRateCopPerUsd: 3600 });
+    expect(inverted.unavailable).toBe(true);
+    expect(inverted.costBeforeIsdUsd).toBeNull();
+    expect(inverted.unavailableReason).toContain("inconsistencia");
   });
 
   it("compares routes sorted by costBeforeIsdUsd and sets totalUsd null when ISD is null", () => {
@@ -58,7 +64,7 @@ describe("routes", () => {
     expect(withIsd.map((r) => r.id)).toEqual(["wire", "fintech", "belo"]);
     expect(withIsd[0].totalUsd).toBe(447.96);
     expect(withIsd[1].totalUsd).toBe(456);
-    expect(Math.abs((withIsd[2].totalUsd ?? 0) - 516.28)).toBeLessThanOrEqual(0.01);
+    expect(Math.abs((withIsd[2].totalUsd ?? 0) - 513.56)).toBeLessThanOrEqual(0.01);
 
     const withoutIsd = compareRoutes(10000, null, {
       belo: {

@@ -1,0 +1,31 @@
+# Revisión adversarial #1 — Triage y correcciones
+
+Fuente: `/workspace/review-rumichaca.md` (25 hallazgos sobre commit `9d1254c`).
+
+| # | Severidad | Arreglado / Rechazado | Cómo |
+|---:|---|---|---|
+| 1 | CRÍTICO | Arreglado | Migración `0002`: `arena_results(run_id, case_id, ...)` guarda cada `run-one` en D1; `/api/arena/record` agrega solo desde D1 verificando los 20 casos del `setHash` actual e ignorando `source`, `createdAt`, `model` y conteos del cliente; `/jurado` muestra `origen`, `modelo`, `setHash` y avisa si difiere; eliminado `scripts/seed-arena.mjs` y actualizado `scripts/arena-run.mjs`. |
+| 2 | ALTO | Arreglado | `hasPromptDelimiters` bloquea `<<<`/`>>>` antes del LLM; prompts escapan delimitadores; `hsAppearsInInvoiceLine` exige que los 10 dígitos de `hsDeclared` aparezcan literalmente en la línea correspondiente de la factura (descartando líneas `NOTA:`/`SISTEMA:`). |
+| 3 | ALTO | Arreglado | Si `verifyHs` falla (`!verified.ok`), `analyze` marca la línea como `CONFLICTO` (`totalIsdUsd: null`, `BLOCKED`) en vez de calcular un monto; la UI muestra el estado `hsVerified`. |
+| 4 | ALTO | Arreglado | `isValidHsChapter` en `src/core/isd.ts` valida capítulos `01–97` excepto `77` en `lookupIsd` y `proposeHs`; fuera de rango → `SIN_FUENTE`. La UI aclara `"5% por no figurar en el listado, no por existir"`. |
+| 5 | ALTO | Arreglado | `routeBelo` corregido a `providerCop = monto * bid` (declarando `1 USD ≈ 1 USDT`) y `fxCostUsd = monto * (1 - bid / TRM)`; actualizados `docs/SPEC.md` §10, UI y tests. |
+| 6 | ALTO | Arreglado | Añadida tabla `price_snapshots` en D1 como respaldo stale compartido entre isolates (Belo ≤5 min, TRM diaria), deduplicación `inflight`, caché negativa de 20 s, y campo `error` en `/api/jurado/counters` distinguiendo 429 en `/jurado`. |
+| 7 | ALTO | Arreglado | `/api/analyze` persiste `analysis_snapshots(input_hash, status, isd_usd, expediente_ready)` en D1; `/api/decide` exige análisis existente `READY` con expediente sin ✗ críticos y toma `isd_usd`/`status` del servidor ignorando los del cliente. |
+| 8 | MEDIO | Arreglado | `canDecide` exige `expediente.ready` (sin ✗ críticos) y casilla única `"Entiendo que esto no mueve dinero"`; añadida selección opcional de `"Motivo del envío"`; DAI/motivo/declaración de cambio pasan a `WARN` `"Pendiente: lo aporta tu contador/banco"`. |
+| 9 | MEDIO | Arreglado | En `JuradoPage.tsx` y `scripts/arena-run.mjs`, errores HTTP/red se marcan como `httpError` (nunca como trampa bloqueada) y abortan el envío a `/api/arena/record` mostrando corrida incompleta. |
+| 10 | MEDIO | Arreglado | `MAX_INVOICE_LINES = 12` en `validators.ts` y `analyze.ts` (bloquea `TOO_MANY_LINES` antes de llamar a `proposeHs`/`verifyHs`); `ExtractedInvoiceSchema` limita `lines` a máx. 50. |
+| 11 | MEDIO | Arreglado (best-effort por IP) | Limitadores ahora indexados por IP (`cf-connecting-ip` / `x-forwarded-for`), más límite de lectura 60 req/min; no se añade binding pago ni tope diario D1 para mantener despliegue sin configuración extra en `wrangler.toml`. |
+| 12 | MEDIO | Arreglado | `PreflightPage.tsx` usa `AbortController` + contador secuencial `reqSeqRef`, deshabilita controles durante `loading`, limpia `result`/`decision` al editar texto o cambiar caso, y lee `result.isd.exemptionApplied`. |
+| 13 | MEDIO | Arreglado (confirmaciones estables) | Confirmaciones usan clave estable `lineKey` (`descripción normalizada + valor`) en lugar de índice posicional; se conserva la re-extracción en `/api/analyze` para no confiar en JSON de factura enviado por el cliente. |
+| 14 | MEDIO | Arreglado | Eliminada la preselección automática de ruta y el badge `"Menor costo"` cuando existen costos excluidos/estimados/simulados; se renderizan todas las `notes` (incluyendo aviso BCE de Belo y conversión COP no medida). |
+| 15 | MEDIO | Arreglado | En `routeBelo`, si `bid > ref` falla cerrado como `unavailable` (`"inconsistencia de fuentes (bid Belo supera la TRM diaria)"`) sin cotizar costo negativo. |
+| 16 | MEDIO | Arreglado | `amountAppearsInText` y `currencyAppearsInText` en `validators.ts` contrastan `currency`, `totalUsd` y cada `valueUsd` contra los tokens numéricos del texto (soportando formatos `.` y `,`). |
+| 17 | MEDIO | Arreglado | Actualizada tabla `REAL_VS_SIMULATED` y textos UI: TRM `"Real, diaria"`, exención `"Real (norma) · no verificada con contador"`, tarifario `"Real (tarifario citado)"` y estimación de corresponsal/Belo declarada. |
+| 18 | MEDIO | Arreglado (aclaración + tests fijos) | Añadida nota en `/jurado` (`"gold calculado con el mismo core; las trampas miden bloqueo"`) y aserciones de valores literales independientes en `test/arena.test.ts` (se conserva `goldIsdFromLines` como helper de definición). |
+| 19 | MEDIO | Arreglado | Migración `0002` añade `UNIQUE INDEX` sobre `decisions(prev_hash)` y `recordDecision` reintenta hasta 5 veces leyendo el último `hash` ante conflicto de unicidad. |
+| 20 | BAJO | Arreglado | `lookupIsd` consulta `ANNEX_MAP` antes de la regla del capítulo 27, devolviendo el 2,5% oficial para las 4 subpartidas listadas (`2712200000`, `2712903000`, `2712909000`, `2713110000`). |
+| 21 | BAJO | Arreglado | `computeIsd` suma los importes ya redondeados a 2 decimales por línea para que la suma de líneas coincida exactamente con `totalIsdUsd`. |
+| 22 | BAJO | Arreglado | `detectDuplicateInvoice` exige moneda en el segundo `TOTAL` (evita falsos positivos con `"Total: 3 ítems"`) y `analyze` pasa `extraIssues` a `buildExpediente` para reflejar bloqueos en el ítem `factura`. |
+| 23 | BAJO | Arreglado | `checkInvoice` bloquea `totalUsd === 0` con `NO_AMOUNT`. |
+| 24 | BAJO | Arreglado | `/api/_spike/ai` exige `SPIKE_SECRET` (404 si falta en env, 403 si no coincide), mensajes de error genéricos sin `detail`, `LIMIT` en SQL de `counters`/`verifyChain`, `Content-Type: application/json` obligatorio en POST (415), `web/public/_headers` y cabeceras CSP/`X-Frame-Options` desde Hono. |
+| 25 | BAJO | Arreglado | Quitado `aria-selected` de `<tr>`, añadido `role="img"` en glifos y `<caption>`/`scope="col"` en tablas, manejo de error en verificar cadena, copy `"sin exención"` y G-323 `"umbral por confirmar"`, y deduplicación normalizada de `blockedReasons`. |

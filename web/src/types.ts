@@ -1,6 +1,7 @@
 export type AnalyzeStatus = "READY" | "NEEDS_INPUT" | "BLOCKED" | "EXTRACTION_FAILED";
 export type LineStatus = "LISTADA" | "NO_LISTADA" | "PROPUESTA" | "SIN_FUENTE" | "CONFLICTO";
 export type RouteId = "wire" | "fintech" | "belo";
+export type MotivoEnvio = "importacion" | "anticipo" | "otro";
 
 export interface DemoCaseItem {
   id: string;
@@ -27,6 +28,7 @@ export interface AnalyzedLine {
   reason?: string;
   proposals?: HsProposal[];
   hsVerified?: boolean;
+  lineKey?: string;
 }
 
 export interface IsdComputation {
@@ -156,8 +158,23 @@ export interface JuradoCountersResponse {
     avgCostUsd: number | null;
   };
   prices: {
-    belo: { asOf: string | null; stale: boolean; ageSec: number | null; available: boolean };
-    trm: { asOf: string | null; stale: boolean; ageSec: number | null; valor: number | null; available: boolean };
+    belo: {
+      asOf: string | null;
+      stale: boolean;
+      ageSec: number | null;
+      available: boolean;
+      error?: string | null;
+    };
+    trm: {
+      asOf: string | null;
+      stale: boolean;
+      ageSec: number | null;
+      valor: number | null;
+      desde?: string | null;
+      hasta?: string | null;
+      available: boolean;
+      error?: string | null;
+    };
   };
   version: string;
   commit: string | null;
@@ -173,9 +190,11 @@ export interface ArenaCaseMeta {
 
 export interface ArenaCaseRunResult {
   id: string;
+  runId?: string;
   kind: "normal" | "trap";
   pass: boolean;
   trapAccepted: boolean;
+  httpError?: boolean;
   gotStatus: AnalyzeStatus;
   gotTotalIsdUsd: number | null;
   reasonIfFail?: string;

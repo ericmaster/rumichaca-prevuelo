@@ -106,6 +106,166 @@ export async function recordAnalysis(
   return { id, recorded: true };
 }
 
+export interface SaveAnalysisSnapshotInput {
+  inputHash: string;
+  status: string;
+  isdUsd: number | null;
+  expedienteReady: boolean;
+  createdAt?: number;
+}
+
+export interface AnalysisSnapshot {
+  inputHash: string;
+  status: string;
+  isdUsd: number | null;
+  expedienteReady: boolean;
+  createdAt: number;
+}
+
+export async function saveAnalysisSnapshot(
+  db: D1Like | undefined | null,
+  input: SaveAnalysisSnapshotInput,
+): Promise<boolean> {
+  if (!db) return false;
+  const createdAt = input.createdAt ?? Date.now();
+  await db
+    .prepare(
+      "INSERT OR REPLACE INTO analysis_snapshots (input_hash, status, isd_usd, expediente_ready, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(
+      input.inputHash,
+      input.status,
+      input.isdUsd,
+      input.expedienteReady ? 1 : 0,
+      createdAt,
+    )
+    .run();
+  return true;
+}
+
+export async function getAnalysisSnapshot(
+  db: D1Like | undefined | null,
+  inputHash: string,
+): Promise<AnalysisSnapshot | null> {
+  if (!db) return null;
+  const row = await db
+    .prepare(
+      "SELECT input_hash, status, isd_usd, expediente_ready, created_at FROM analysis_snapshots WHERE input_hash = ?",
+    )
+    .bind(inputHash)
+    .first<{
+      input_hash: string;
+      status: string;
+      isd_usd: number | null;
+      expediente_ready: number;
+      created_at: number;
+    }>();
+  if (!row) return null;
+  return {
+    inputHash: String(row.input_hash),
+    status: String(row.status),
+    isdUsd: row.isd_usd === null || row.isd_usd === undefined ? null : Number(row.isd_usd),
+    expedienteReady: Number(row.expediente_ready) === 1,
+    createdAt: Number(row.created_at),
+  };
+}
+
+export interface RecordArenaCaseResultInput {
+  runId: string;
+  caseId: string;
+  ok: boolean;
+  trapAccepted: boolean;
+  kind: string;
+  model: string;
+  setHash: string;
+  ms: number;
+  createdAt?: number;
+}
+
+export interface ArenaCaseResultRow {
+  runId: string;
+  caseId: string;
+  ok: boolean;
+  trapAccepted: boolean;
+  kind: string;
+  model: string;
+  setHash: string;
+  ms: number;
+  createdAt: number;
+}
+
+export async function recordArenaCaseResult(
+  db: D1Like | undefined | null,
+  input: RecordArenaCaseResultInput,
+): Promise<boolean> {
+  if (!db) return false;
+  const createdAt = input.createdAt ?? Date.now();
+  await db
+    .prepare(
+      "INSERT OR REPLACE INTO arena_results (run_id, case_id, ok, trap_accepted, kind, model, set_hash, ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(
+      input.runId,
+      input.caseId,
+      input.ok ? 1 : 0,
+      input.trapAccepted ? 1 : 0,
+      input.kind,
+      input.model,
+      input.setHash,
+      Math.round(input.ms),
+      createdAt,
+    )
+    .run();
+  return true;
+}
+
+export async function getArenaResultsByRunId(
+  db: D1Like | undefined | null,
+  runId: string,
+): Promise<ArenaCaseResultRow[]> {
+  if (!db) return [];
+  const res = await db
+    .prepare(
+      "SELECT run_id, case_id, ok, trap_accepted, kind, model, set_hash, ms, created_at FROM arena_results WHERE run_id = ?",
+    )
+    .bind(runId)
+    .all<{
+      run_id: string;
+      case_id: string;
+      ok: number;
+      trap_accepted: number;
+      kind: string;
+      model: string;
+      set_hash: string;
+      ms: number;
+      created_at: number;
+    }>();
+
+  return (res.results ?? []).map((r) => ({
+    runId: String(r.run_id),
+    caseId: String(r.case_id),
+    ok: Number(r.ok) === 1,
+    trapAccepted: Number(r.trap_accepted) === 1,
+    kind: String(r.kind),
+    model: String(r.model),
+    setHash: String(r.set_hash),
+    ms: Number(r.ms),
+    createdAt: Number(r.created_at),
+  }));
+}
+
+export async function hasArenaRun(
+  db: D1Like | undefined | null,
+  runId: string,
+): Promise<boolean> {
+  if (!db) return false;
+  const row = await db
+    .prepare("SELECT id FROM arena_runs WHERE id = ?")
+    .bind(runId)
+    .first<{ id: string }>();
+  return Boolean(row);
+}
+
 export interface RecordDecisionInput {
   id?: string;
   createdAt?: number;
@@ -124,60 +284,88 @@ export interface RecordDecisionResult {
   persisted: boolean;
 }
 
+const MAX_CHAIN_RETRIES = 5;
+
 export async function recordDecision(
   db: D1Like | undefined | null,
   input: RecordDecisionInput,
 ): Promise<RecordDecisionResult> {
   const id = input.id ?? crypto.randomUUID();
   const createdAt = input.createdAt ?? Date.now();
-  let prevHash = GENESIS_HASH;
-  let persisted = false;
 
-  if (db) {
+  if (!db) {
+    const prevHash = GENESIS_HASH;
+    const hash = await computeDecisionHash(prevHash, {
+      id,
+      created_at: createdAt,
+      input_hash: input.inputHash,
+      route: input.route,
+      isd_usd: input.isdUsd,
+      status: input.status,
+    });
+    return {
+      id,
+      hash,
+      prevHash,
+      recordedAt: new Date(createdAt).toISOString(),
+      movedMoney: false,
+      persisted: false,
+    };
+  }
+
+  for (let attempt = 0; attempt < MAX_CHAIN_RETRIES; attempt++) {
+    let prevHash = GENESIS_HASH;
     const latest = await db
       .prepare("SELECT hash FROM decisions ORDER BY rowid DESC LIMIT 1")
       .first<{ hash: string }>();
     if (latest && typeof latest.hash === "string" && latest.hash.length > 0) {
       prevHash = latest.hash;
     }
-  }
 
-  const hash = await computeDecisionHash(prevHash, {
-    id,
-    created_at: createdAt,
-    input_hash: input.inputHash,
-    route: input.route,
-    isd_usd: input.isdUsd,
-    status: input.status,
-  });
+    const hash = await computeDecisionHash(prevHash, {
+      id,
+      created_at: createdAt,
+      input_hash: input.inputHash,
+      route: input.route,
+      isd_usd: input.isdUsd,
+      status: input.status,
+    });
 
-  if (db) {
-    await db
-      .prepare(
-        "INSERT INTO decisions (id, created_at, input_hash, route, isd_usd, status, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      )
-      .bind(
+    try {
+      await db
+        .prepare(
+          "INSERT INTO decisions (id, created_at, input_hash, route, isd_usd, status, prev_hash, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(
+          id,
+          createdAt,
+          input.inputHash,
+          input.route,
+          input.isdUsd,
+          input.status,
+          prevHash,
+          hash,
+        )
+        .run();
+
+      return {
         id,
-        createdAt,
-        input.inputHash,
-        input.route,
-        input.isdUsd,
-        input.status,
-        prevHash,
         hash,
-      )
-      .run();
-    persisted = true;
+        prevHash,
+        recordedAt: new Date(createdAt).toISOString(),
+        movedMoney: false,
+        persisted: true,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/UNIQUE|CONSTRAINT/i.test(msg) && attempt < MAX_CHAIN_RETRIES - 1) {
+        continue;
+      }
+      throw err;
+    }
   }
 
-  return {
-    id,
-    hash,
-    prevHash,
-    recordedAt: new Date(createdAt).toISOString(),
-    movedMoney: false,
-    persisted,
-  };
+  throw new Error("No se pudo encadenar la decisión por contención concurrente");
 }
 
 export interface RecordArenaRunInput {
@@ -283,7 +471,9 @@ export async function counters(db: D1Like | undefined | null): Promise<CountersR
           lines_sourced: number;
           lines_blocked: number;
         }>(),
-      db.prepare("SELECT latency_ms FROM analyses").all<{ latency_ms: number }>(),
+      db.prepare("SELECT latency_ms FROM analyses ORDER BY created_at DESC, rowid DESC LIMIT 1000").all<{
+        latency_ms: number;
+      }>(),
       db.prepare("SELECT COUNT(*) as cnt FROM decisions").first<{ cnt: number }>(),
       db
         .prepare(
@@ -380,7 +570,7 @@ export async function verifyChain(db: D1Like | undefined | null): Promise<Verify
   try {
     const res = await db
       .prepare(
-        "SELECT id, created_at, input_hash, route, isd_usd, status, prev_hash, hash FROM decisions ORDER BY rowid ASC",
+        "SELECT id, created_at, input_hash, route, isd_usd, status, prev_hash, hash FROM decisions ORDER BY rowid ASC LIMIT 5000",
       )
       .all<{
         id: string;

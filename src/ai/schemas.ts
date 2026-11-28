@@ -42,7 +42,7 @@ export const ExtractedInvoiceSchema = z
     currency: optStr,
     supplier: PartySchema,
     buyer: PartySchema,
-    lines: z.array(InvoiceLineSchema).min(1),
+    lines: z.array(InvoiceLineSchema).min(1).max(50),
     totalUsd: optNum,
   })
   .strip();
@@ -115,6 +115,7 @@ export const EXTRACTED_INVOICE_JSON_SCHEMA: Record<string, unknown> = {
     lines: {
       type: "array",
       minItems: 1,
+      maxItems: 50,
       items: {
         type: "object",
         additionalProperties: false,

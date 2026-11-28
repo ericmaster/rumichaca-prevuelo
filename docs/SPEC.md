@@ -98,7 +98,7 @@ Worker (Hono, TS) ──► Workers AI (binding)   extract / propose / verify  (
 - Peor caso = `total × 5%`. Ahorro informativo = peor − real (no se promete ahorro; "diferencia vs 5% plano").
 - R1 = `fee_tramo(monto) + corresponsal_estimado(editable, default 0 con aviso "no incluido")`. Proveedor recibe USD (conversión a COP en su banco: **no medida**).
 - R2 = `a + b×monto` simulado, etiquetado.
-- R3 = `monto × (TRM / bid_USDT→COLt − 1)` en USD; proveedor recibe `monto × TRM` COP. Referencia hoy: bid 3.441,24; ask 3.519,54; TRM 3.498,46 (28–30 nov) ⇒ spread vs TRM 1,66% ⇒ ≈ $166 en USD 10.000. Comisión/red de Belo: **no publicada** → "estimado".
+- R3 = `fxCostUsd = monto × (1 − bid_USDT→COLt / TRM)` en USD; proveedor recibe `monto × bid_USDT→COLt` COP (supone 1 USD ≈ 1 USDT). Referencia hoy: bid 3.441,24; ask 3.519,54; TRM 3.498,46 (28–30 nov) ⇒ spread vs TRM 1,64% ⇒ ≈ $163,56 en USD 10.000 (proveedor recibe COP 34.412.400). Comisión/red de Belo: **no publicada** → "estimado".
 - Resultado honesto: con USD 10.000 el wire (≈$98 + corresponsal) puede ser más barato que R3 si el proveedor acepta USD; R3 gana cuando el proveedor quiere COP y su banco castiga el cambio (dato **no medido**). La UI lo dice.
 
 **Expediente (checklist)**

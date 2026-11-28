@@ -1,3 +1,4 @@
+import { escapePromptDelimiters } from "../core/validators";
 import { DEFAULT_AI_MODEL, runJson, type AiBinding, type AiUsage, type RunJsonErrorReason } from "./run";
 import { EXTRACTED_INVOICE_JSON_SCHEMA, ExtractedInvoiceSchema, type ExtractedInvoice } from "./schemas";
 
@@ -55,7 +56,7 @@ export async function extractInvoice(
   const res = await runJson(ai, {
     model: opts.model ?? DEFAULT_AI_MODEL,
     system: EXTRACT_SYSTEM_PROMPT,
-    user: `Extrae los datos de la siguiente factura:\n<<<FACTURA>>>\n${text}\n<<<FIN_FACTURA>>>`,
+    user: `Extrae los datos de la siguiente factura:\n<<<FACTURA>>>\n${escapePromptDelimiters(text)}\n<<<FIN_FACTURA>>>`,
     schema: ExtractedInvoiceSchema,
     jsonSchema: EXTRACTED_INVOICE_JSON_SCHEMA,
     retries: opts.retries ?? 1,

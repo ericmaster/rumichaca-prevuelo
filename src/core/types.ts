@@ -22,6 +22,8 @@ export type ValidationIssueCode =
   | "CURRENCY_NOT_USD"
   | "HS_BAD_FORMAT"
   | "NO_LINES"
+  | "NO_AMOUNT"
+  | "TOO_MANY_LINES"
   | "MISSING_SUPPLIER_TAXID"
   | "MISSING_BUYER_TAXID"
   | "NEGATIVE_VALUE";
@@ -178,6 +180,11 @@ export interface ExpedienteInput {
   daiNumber?: string | null;
   cambioDeclarationAcknowledged?: boolean;
   priceAsOf?: string | null;
+  extraIssues?: ReadonlyArray<{
+    code: string;
+    severity: "BLOCK" | "WARN";
+    message: string;
+  }>;
 }
 
 export interface ExpedienteResult {

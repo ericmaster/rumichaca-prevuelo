@@ -59,7 +59,17 @@ describe("isd annex & lookup", () => {
     }
 
     const fuelListed = lookupIsd("2712200000");
-    expect(fuelListed.status).toBe("MANUAL");
+    expect(fuelListed).toEqual({
+      status: "LISTED",
+      hs: "2712200000",
+      ratePct: 2.5,
+      orden: 180,
+      source: "Acuerdo MPCEI-2026-0043-A, orden 180, RO 361 (3-sep-2026)",
+    });
+
+    for (const badChap of ["0000000000", "7700000000", "9800000000", "9999999999"]) {
+      expect(lookupIsd(badChap).status).toBe("INVALID");
+    }
 
     const invalid = lookupIsd("123");
     expect(invalid.status).toBe("INVALID");
@@ -146,5 +156,15 @@ describe("resolveLine & computeIsd", () => {
     const calc = computeIsd([conflictLine, manualLine]);
     expect(calc.totalIsdUsd).toBeNull();
     expect(calc.blockedReasons).toHaveLength(2);
+  });
+
+  it("matches sum of rounded per-line ISD amounts with totalIsdUsd", () => {
+    const lines = Array.from({ length: 7 }, (_, index) =>
+      resolveLine({ description: "Resina PP", valueUsd: 1.1, hsDeclared: "3902100000" }, { index }),
+    );
+    const calc = computeIsd(lines);
+    const sumPerLine = Math.round(calc.perLine.reduce((s, l) => s + (l.isdUsd ?? 0), 0) * 100) / 100;
+    expect(sumPerLine).toBe(0.21);
+    expect(calc.totalIsdUsd).toBe(sumPerLine);
   });
 });

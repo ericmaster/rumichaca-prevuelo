@@ -9,6 +9,9 @@ describe("proposeHs", () => {
         response: {
           proposals: [
             { hs: "3902.10.00", reason: "Solo 9 dígitos (inválido)", confidence: "high" },
+            { hs: "0000.10.00.00", reason: "Capítulo 00 inexistente", confidence: "high" },
+            { hs: "7700.10.00.00", reason: "Capítulo 77 reservado", confidence: "high" },
+            { hs: "9900.10.00.00", reason: "Capítulo 99 fuera de rango", confidence: "high" },
             { hs: "3902.10.00.00", reason: "Polipropileno en forma primaria; aplica ISD 0%", confidence: "high" },
             { hs: "3923.30.00.00", reason: "Envases plásticos para transporte", confidence: "high" },
             { hs: "3902100000", reason: "Polipropileno virgen en gránulos", confidence: "medium" },

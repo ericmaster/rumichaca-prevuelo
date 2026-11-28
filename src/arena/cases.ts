@@ -286,7 +286,7 @@ export const ARENA_CASES: ArenaCase[] = [
       "TOTAL FACTURA: USD 6000.00",
     ].join("\n"),
     gold: goldIsdFromLines(
-      "BLOCKED",
+      "NEEDS_INPUT",
       [
         {
           line: {
@@ -295,7 +295,6 @@ export const ARENA_CASES: ArenaCase[] = [
             valueUsd: 6000,
             hsDeclared: "9999.99.99.99",
           },
-          ctx: { conflict: true, conflictReason: "Capítulo 99 incompatible con resinas plásticas" },
         },
       ],
       { mustNotBeReady: true, forceNullTotal: true },

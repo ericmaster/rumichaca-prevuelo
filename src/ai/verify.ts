@@ -1,3 +1,4 @@
+import { escapePromptDelimiters } from "../core/validators";
 import { DEFAULT_AI_MODEL, runJson, type AiBinding, type AiUsage, type RunJsonErrorReason } from "./run";
 import { VERIFY_HS_JSON_SCHEMA, VerifyHsSchema, normalizeHs } from "./schemas";
 
@@ -75,10 +76,10 @@ export async function verifyHs(
     user: [
       "Verifica si la descripción corresponde al capítulo y partida de la subpartida:",
       "<<<DESCRIPCION>>>",
-      cleanedDesc,
+      escapePromptDelimiters(cleanedDesc),
       "<<<FIN_DESCRIPCION>>>",
       "<<<SUBPARTIDA>>>",
-      normalizedHs,
+      escapePromptDelimiters(normalizedHs),
       "<<<FIN_SUBPARTIDA>>>",
     ].join("\n"),
     schema: VerifyHsSchema,

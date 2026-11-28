@@ -1,3 +1,5 @@
+import { isValidHsChapter } from "../core/isd";
+import { escapePromptDelimiters } from "../core/validators";
 import { DEFAULT_AI_MODEL, runJson, type AiBinding, type AiUsage, type RunJsonErrorReason } from "./run";
 import {
   HS_PROPOSALS_JSON_SCHEMA,
@@ -70,7 +72,7 @@ export async function proposeHs(
   const res = await runJson(ai, {
     model: opts.model ?? DEFAULT_AI_MODEL,
     system: PROPOSE_SYSTEM_PROMPT,
-    user: `Propón hasta 3 subpartidas NANDINA de 10 dígitos para la siguiente descripción:\n<<<DESCRIPCION>>>\n${cleanedDesc}\n<<<FIN_DESCRIPCION>>>`,
+    user: `Propón hasta 3 subpartidas NANDINA de 10 dígitos para la siguiente descripción:\n<<<DESCRIPCION>>>\n${escapePromptDelimiters(cleanedDesc)}\n<<<FIN_DESCRIPCION>>>`,
     schema: RawHsProposalsSchema,
     jsonSchema: HS_PROPOSALS_JSON_SCHEMA,
     retries: opts.retries ?? 1,
@@ -94,7 +96,7 @@ export async function proposeHs(
 
   for (const item of res.data.proposals) {
     const hs = normalizeHs(item.hs);
-    if (!/^\d{10}$/.test(hs) || seen.has(hs)) continue;
+    if (!/^\d{10}$/.test(hs) || !isValidHsChapter(hs) || seen.has(hs)) continue;
 
     const reason = item.reason.trim().slice(0, 200).trim();
     if (reason.length === 0 || FORBIDDEN_REASON_RE.test(reason)) continue;

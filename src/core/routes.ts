@@ -93,8 +93,26 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
     };
   }
 
-  const fxCostUsd = round2(amountUsd * (ref / bid - 1));
-  const providerCop = round2(amountUsd * ref);
+  if (bid > ref) {
+    return {
+      id: "belo",
+      label: "Belo (USDT → COLt / COP)",
+      unavailable: true,
+      unavailableReason: "SIN FUENTE: inconsistencia de fuentes (bid Belo supera la TRM diaria)",
+      feeUsd: null,
+      fxCostUsd: null,
+      corresponsalUsd: null,
+      providerReceives: null,
+      timeNote: "sin dato público",
+      simulated: false,
+      sources: [beloSrc],
+      notes: ["inconsistencia de fuentes (bid > TRM): no se cotiza"],
+      costBeforeIsdUsd: null,
+    };
+  }
+
+  const fxCostUsd = round2(amountUsd * (1 - bid / ref));
+  const providerCop = round2(amountUsd * bid);
   const refSrc = opts?.refRateSource ?? opts?.refRateLabel ?? "TRM (datos.gov.co 32sa-8pi3)";
   const asOf = opts?.asOf ?? undefined;
 
@@ -113,7 +131,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
     ],
     asOf,
     notes: [
-      "estimado: comisión/red no publicada",
+      "supone 1 USD ≈ 1 USDT · estimado: comisión/red no publicada",
       "cripto no autorizado como medio de pago en Ecuador (BCE); referencia para recepción en COP por el proveedor",
     ],
     costBeforeIsdUsd: fxCostUsd,

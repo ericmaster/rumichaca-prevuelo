@@ -33,6 +33,23 @@ export function normalizeHs(s: string | null | undefined): string | null {
   return /^\d{10}$/.test(cleaned) ? cleaned : null;
 }
 
+export function isValidHsChapter(hs10: string): boolean {
+  if (!/^\d{10}$/.test(hs10)) return false;
+  const ch = Number(hs10.slice(0, 2));
+  return ch >= 1 && ch <= 97 && ch !== 77;
+}
+
+export function lineConfirmKey(description: string, valueUsd: number): string {
+  const normDesc = description
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .slice(0, 80);
+  return `${normDesc}|${valueUsd.toFixed(2)}`;
+}
+
 export function lookupIsd(hs: string): IsdLookupResult {
   const normalized = normalizeHs(hs);
   if (!normalized) {
@@ -42,12 +59,10 @@ export function lookupIsd(hs: string): IsdLookupResult {
     };
   }
 
-  if (normalized.startsWith("27")) {
+  if (!isValidHsChapter(normalized)) {
     return {
-      status: "MANUAL",
-      hs: normalized,
-      reason: "combustibles (cap. 27): 0% según SRI, confirmar",
-      source: "SRI: combustibles (cap. 27) — confirmar manualmente",
+      status: "INVALID",
+      reason: `Capítulo HS inválido (${normalized.slice(0, 2)}): válidos 01–97 excepto 77`,
     };
   }
 
@@ -59,6 +74,15 @@ export function lookupIsd(hs: string): IsdLookupResult {
       ratePct: row.isd === 0 ? 0 : 2.5,
       orden: row.orden,
       source: `Acuerdo MPCEI-2026-0043-A, orden ${row.orden}, RO 361 (3-sep-2026)`,
+    };
+  }
+
+  if (normalized.startsWith("27")) {
+    return {
+      status: "MANUAL",
+      hs: normalized,
+      reason: "combustibles (cap. 27): 0% según SRI, confirmar",
+      source: "SRI: combustibles (cap. 27) — confirmar manualmente",
     };
   }
 
@@ -211,7 +235,7 @@ export function computeIsd(
 
   const perLine: IsdLineCalculation[] = [];
   const blockedReasons: string[] = [];
-  let knownRaw = 0;
+  let knownRounded = 0;
   let unresolvedValue = 0;
 
   for (const l of resolvedLines) {
@@ -222,12 +246,13 @@ export function computeIsd(
 
     if (eligible && l.ratePct !== null) {
       const raw = l.valueUsd * (l.ratePct / 100) * factor;
-      knownRaw += raw;
+      const lineIsd = round2(raw);
+      knownRounded += lineIsd;
       perLine.push({
         index: l.index,
         status: l.status,
         ratePct: l.ratePct,
-        isdUsd: round2(raw),
+        isdUsd: lineIsd,
         source: l.source,
       });
     } else {
@@ -249,10 +274,10 @@ export function computeIsd(
     blockedReasons.push("Factura sin líneas");
   }
 
-  const knownIsdUsd = round2(knownRaw);
+  const knownIsdUsd = round2(knownRounded);
   const totalIsdUsd = resolvedLines.length > 0 && blockedReasons.length === 0 ? knownIsdUsd : null;
   const maxIfUnresolvedUsd = round2(
-    knownRaw + unresolvedValue * (GENERAL_RATE_PCT / 100) * factor,
+    knownRounded + unresolvedValue * (GENERAL_RATE_PCT / 100) * factor,
   );
   const worstCase5pctUsd = round2(totalValue * (GENERAL_RATE_PCT / 100));
 

@@ -22,39 +22,45 @@ describe("expediente", () => {
     expect(exp.missing).toContain("calculo_isd");
   });
 
-  it("marks DAI as MISSING when motivo is importacion and daiNumber is missing", () => {
+  it("marks DAI and motivo as WARN ('pendiente: lo aporta tu contador/banco') when omitted, keeping ready if ISD OK", () => {
     const exp = buildExpediente({
       invoice: DEMO_1.invoice,
       isd: calcFor(DEMO_1.invoice),
       routeId: "wire",
-      motivo: "importacion",
+    });
+
+    expect(exp.ready).toBe(true);
+    expect(exp.missing).toEqual([]);
+    const daiItem = exp.items.find((i) => i.id === "dai");
+    const motivoItem = exp.items.find((i) => i.id === "motivo");
+    const isdItem = exp.items.find((i) => i.id === "calculo_isd");
+    const g323Item = exp.items.find((i) => i.id === "origen_fondos");
+
+    expect(daiItem?.state).toBe("WARN");
+    expect(daiItem?.detail.toLowerCase()).toContain("pendiente: lo aporta tu contador/banco");
+    expect(motivoItem?.state).toBe("WARN");
+    expect(motivoItem?.detail.toLowerCase()).toContain("pendiente: lo aporta tu contador/banco");
+    expect(isdItem?.detail).toContain("sin exención");
+    expect(g323Item?.detail).toContain("umbral por confirmar");
+  });
+
+  it("reflects extra blocking issues (e.g. DUPLICATE_INVOICE) on factura and sets ready=false", () => {
+    const exp = buildExpediente({
+      invoice: DEMO_1.invoice,
+      isd: calcFor(DEMO_1.invoice),
+      routeId: "wire",
+      extraIssues: [
+        {
+          code: "DUPLICATE_INVOICE",
+          severity: "BLOCK",
+          message: "Texto contiene múltiples totales de factura",
+        },
+      ],
     });
 
     expect(exp.ready).toBe(false);
-    expect(exp.missing).toContain("dai");
-    const daiItem = exp.items.find((i) => i.id === "dai");
-    expect(daiItem?.state).toBe("MISSING");
-  });
-
-  it("is ready when motivo, DAI, and ack are provided with valid ISD", () => {
-    const exp = buildExpediente({
-      invoice: DEMO_1.invoice,
-      isd: calcFor(DEMO_1.invoice),
-      routeId: "wire",
-      motivo: "importacion",
-      daiNumber: "DAI-019-2026-10-001234",
-      cambioDeclarationAcknowledged: true,
-    });
-
-    expect(exp.missing).toEqual([]);
-    expect(exp.ready).toBe(true);
-
-    const cambio = exp.items.find((i) => i.id === "declaracion_cambio");
-    expect(cambio?.state).toBe("WARN");
-    expect(cambio?.detail).toContain("numeral exacto: confirmar");
-
-    const origen = exp.items.find((i) => i.id === "origen_fondos");
-    expect(origen?.state).toBe("WARN");
+    expect(exp.missing).toContain("factura");
+    expect(exp.missing).toContain("formulario_transferencia");
   });
 
   it("handles origen_fondos threshold and evidencia_precio asOf rules", () => {

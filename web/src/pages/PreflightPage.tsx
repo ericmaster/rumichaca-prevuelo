@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatCop, formatSec, formatUsd, secondsAgo, shortHash } from "../format";
 import type {
   AnalyzeResponse,
   AnalyzedLine,
   DecideResponse,
   DemoCaseItem,
+  MotivoEnvio,
   RouteId,
-  RouteQuote,
 } from "../types";
 
 const ROUTE_SHORT_NAME: Record<RouteId, string> = {
@@ -14,13 +14,6 @@ const ROUTE_SHORT_NAME: Record<RouteId, string> = {
   fintech: "Fintech (SIMULADA)",
   belo: "Belo / COLt",
 };
-
-function pickCheapestRoute(routes: RouteQuote[]): RouteId | null {
-  const available = routes.filter((r) => !r.unavailable && r.costBeforeIsdUsd !== null);
-  if (available.length === 0) return null;
-  available.sort((a, b) => (a.costBeforeIsdUsd ?? Infinity) - (b.costBeforeIsdUsd ?? Infinity));
-  return available[0].id;
-}
 
 function lineStatusLabel(line: AnalyzedLine): string {
   if (line.status === "LISTADA") return `LISTADA ${line.ratePct ?? ""}%`.trim();
@@ -36,18 +29,29 @@ function stateGlyph(state: "OK" | "WARN" | "MISSING"): string {
   return "✗";
 }
 
+function stateLabel(state: "OK" | "WARN" | "MISSING"): string {
+  if (state === "OK") return "Completo";
+  if (state === "WARN") return "Advertencia o pendiente";
+  return "Faltante crítico";
+}
+
 export function PreflightPage() {
   const [cases, setCases] = useState<DemoCaseItem[]>([]);
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [exemption, setExemption] = useState(false);
-  const [confirmations, setConfirmations] = useState<Record<number, string>>({});
+  const [motivo, setMotivo] = useState<MotivoEnvio | "">("");
+  const [confirmations, setConfirmations] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<RouteId | null>(null);
+  const [ackNoMoney, setAckNoMoney] = useState(false);
   const [deciding, setDeciding] = useState(false);
   const [decision, setDecision] = useState<DecideResponse | null>(null);
+
+  const reqSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -59,13 +63,15 @@ export function PreflightPage() {
       .catch(() => {});
     return () => {
       alive = false;
+      abortRef.current?.abort();
     };
   }, []);
 
   async function runAnalysis(opts: {
     invoiceText: string;
     nextExemption: boolean;
-    nextConfirmations: Record<number, string>;
+    nextMotivo: MotivoEnvio | "";
+    nextConfirmations: Record<string, string>;
     caseId?: string | null;
   }) {
     const trimmed = opts.invoiceText.trim();
@@ -74,13 +80,18 @@ export function PreflightPage() {
       return;
     }
 
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeqRef.current;
+
     setLoading(true);
     setErrorBanner(null);
     setDecision(null);
 
     const confPayload: Record<string, string> = {};
-    for (const [idx, hs] of Object.entries(opts.nextConfirmations)) {
-      if (hs) confPayload[idx] = hs;
+    for (const [k, hs] of Object.entries(opts.nextConfirmations)) {
+      if (hs) confPayload[k] = hs;
     }
 
     const demoParam = new URLSearchParams(window.location.search).get("demo");
@@ -90,13 +101,17 @@ export function PreflightPage() {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           ...(opts.caseId ? { caseId: opts.caseId } : { text: trimmed }),
           exemption: opts.nextExemption,
+          ...(opts.nextMotivo ? { motivo: opts.nextMotivo } : { motivo: null }),
           ...(Object.keys(confPayload).length > 0 ? { confirmations: confPayload } : {}),
         }),
       });
       const data = await res.json();
+      if (seq !== reqSeqRef.current) return;
+
       if (!res.ok) {
         setResult(null);
         setSelectedRoute(null);
@@ -105,7 +120,7 @@ export function PreflightPage() {
       }
       const analyzed = data as AnalyzeResponse;
       setResult(analyzed);
-      setSelectedRoute(pickCheapestRoute(analyzed.routes));
+      setSelectedRoute(null);
       if (analyzed.status === "BLOCKED" || analyzed.status === "EXTRACTION_FAILED") {
         setErrorBanner(
           analyzed.blockedReasons.join(" · ") ||
@@ -114,33 +129,44 @@ export function PreflightPage() {
         );
       }
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (seq !== reqSeqRef.current) return;
       setResult(null);
       setSelectedRoute(null);
       setErrorBanner(err instanceof Error ? err.message : "Error de red al analizar la factura");
     } finally {
-      setLoading(false);
+      if (seq === reqSeqRef.current) {
+        setLoading(false);
+      }
     }
   }
 
   function handleSelectDemo(item: DemoCaseItem) {
-    const cleanConf: Record<number, string> = {};
+    const cleanConf: Record<string, string> = {};
     setActiveCaseId(item.id);
     setText(item.text);
     setConfirmations(cleanConf);
+    setResult(null);
+    setSelectedRoute(null);
+    setDecision(null);
+    setAckNoMoney(false);
     void runAnalysis({
       invoiceText: item.text,
       nextExemption: exemption,
+      nextMotivo: motivo,
       nextConfirmations: cleanConf,
       caseId: item.id,
     });
   }
 
-  function handleConfirmHs(lineIndex: number, hs: string) {
-    const nextConf = { ...confirmations, [lineIndex]: hs };
+  function handleConfirmHs(line: AnalyzedLine, hs: string) {
+    const key = line.lineKey ?? String(line.index);
+    const nextConf = { ...confirmations, [key]: hs };
     setConfirmations(nextConf);
     void runAnalysis({
       invoiceText: text,
       nextExemption: exemption,
+      nextMotivo: motivo,
       nextConfirmations: nextConf,
       caseId: activeCaseId,
     });
@@ -152,6 +178,20 @@ export function PreflightPage() {
       void runAnalysis({
         invoiceText: text,
         nextExemption: checked,
+        nextMotivo: motivo,
+        nextConfirmations: confirmations,
+        caseId: activeCaseId,
+      });
+    }
+  }
+
+  function handleChangeMotivo(nextMotivo: MotivoEnvio | "") {
+    setMotivo(nextMotivo);
+    if (result && text.trim()) {
+      void runAnalysis({
+        invoiceText: text,
+        nextExemption: exemption,
+        nextMotivo,
         nextConfirmations: confirmations,
         caseId: activeCaseId,
       });
@@ -159,7 +199,7 @@ export function PreflightPage() {
   }
 
   async function handleDecide() {
-    if (!result || !selectedRoute) return;
+    if (!result || !selectedRoute || !ackNoMoney) return;
     setDeciding(true);
     setErrorBanner(null);
     try {
@@ -170,8 +210,6 @@ export function PreflightPage() {
           route: selectedRoute,
           analysisSummary: {
             inputHash: result.inputHash,
-            isdUsd: result.isd?.totalIsdUsd ?? null,
-            status: result.status,
           },
         }),
       });
@@ -215,13 +253,15 @@ export function PreflightPage() {
     URL.revokeObjectURL(url);
   }
 
-  const cheapestId = result ? pickCheapestRoute(result.routes) : null;
   const activeRouteObj = result?.routes.find((r) => r.id === selectedRoute) ?? null;
+  const expedienteReady = Boolean(result?.expediente?.ready);
   const canDecide =
     Boolean(result) &&
     result?.status === "READY" &&
+    expedienteReady &&
     Boolean(activeRouteObj) &&
     !activeRouteObj?.unavailable &&
+    ackNoMoney &&
     !loading &&
     !deciding;
 
@@ -259,10 +299,18 @@ export function PreflightPage() {
           id="invoice-text"
           rows={7}
           value={text}
+          disabled={loading}
           onChange={(e) => {
+            abortRef.current?.abort();
+            reqSeqRef.current++;
             setText(e.target.value);
             setActiveCaseId(null);
             setConfirmations({});
+            setResult(null);
+            setSelectedRoute(null);
+            setDecision(null);
+            setAckNoMoney(false);
+            setErrorBanner(null);
           }}
           placeholder="Pega aquí el texto de tu factura comercial en USD…"
         />
@@ -276,6 +324,7 @@ export function PreflightPage() {
               void runAnalysis({
                 invoiceText: text,
                 nextExemption: exemption,
+                nextMotivo: motivo,
                 nextConfirmations: confirmations,
                 caseId: activeCaseId,
               })
@@ -285,9 +334,25 @@ export function PreflightPage() {
           </button>
 
           <label className="toggle">
+            <span>Motivo del envío (opcional)</span>
+            <select
+              id="motivo-select"
+              value={motivo}
+              disabled={loading}
+              onChange={(e) => handleChangeMotivo(e.target.value as MotivoEnvio | "")}
+            >
+              <option value="">Sin especificar</option>
+              <option value="importacion">Importación</option>
+              <option value="anticipo">Anticipo</option>
+              <option value="otro">Otro</option>
+            </select>
+          </label>
+
+          <label className="toggle">
             <input
               type="checkbox"
               checked={exemption}
+              disabled={loading}
               onChange={(e) => handleToggleExemption(e.target.checked)}
             />
             <span>Aplicar exención $1.446</span>
@@ -317,26 +382,37 @@ export function PreflightPage() {
           <h2 id="sec-lines">Líneas e ISD</h2>
           <div className="table-wrap">
             <table>
+              <caption className="sr-only">Detalle de líneas de factura y cálculo de ISD</caption>
               <thead>
                 <tr>
-                  <th>Descripción</th>
-                  <th>Valor</th>
-                  <th>Código HS</th>
-                  <th>Estado</th>
-                  <th>ISD</th>
+                  <th scope="col">Descripción</th>
+                  <th scope="col">Valor</th>
+                  <th scope="col">Código HS</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">ISD</th>
                 </tr>
               </thead>
               <tbody>
                 {result.lines.map((line) => {
                   const lineCalc = result.isd?.perLine.find((p) => p.index === line.index);
                   return (
-                    <tr key={line.index}>
+                    <tr key={line.lineKey ?? line.index}>
                       <td>{line.description}</td>
                       <td>{formatUsd(line.valueUsd)}</td>
                       <td>{line.hs ?? "—"}</td>
                       <td>
                         <strong>{lineStatusLabel(line)}</strong>
                         <span className="cite">{line.source}</span>
+                        {line.status === "NO_LISTADA" && (
+                          <span className="cite">5% por no figurar en el listado, no por existir</span>
+                        )}
+                        {line.hsVerified !== undefined && (
+                          <span className="cite">
+                            {line.hsVerified
+                              ? "Coherencia HS verificada ✓"
+                              : "Coherencia HS no verificada ✗"}
+                          </span>
+                        )}
                         {line.status === "SIN_FUENTE" && line.reason && (
                           <span className="cite">Motivo: {line.reason}</span>
                         )}
@@ -352,7 +428,7 @@ export function PreflightPage() {
                                 className="small primary"
                                 title={prop.reason}
                                 disabled={loading}
-                                onClick={() => handleConfirmHs(line.index, prop.hs)}
+                                onClick={() => handleConfirmHs(line, prop.hs)}
                               >
                                 {pIdx === 0 ? `Confirmar HS ${prop.hs}` : `Usar ${prop.hs}`}
                               </button>
@@ -389,7 +465,7 @@ export function PreflightPage() {
                 )}
               </div>
               <span className="muted">
-                {exemption
+                {result.isd.exemptionApplied
                   ? "Exención quincenal de $1.446 aplicada (NO VERIFICADO con contador)."
                   : "ISD calculado sin exención de $1.446/quincena (no verificado con contador)"}
               </span>
@@ -406,31 +482,37 @@ export function PreflightPage() {
           <h2 id="sec-routes">Comparación de rutas</h2>
           <div className="table-wrap">
             <table>
+              <caption className="sr-only">Comparación de costos y recepción por ruta de pago</caption>
               <thead>
                 <tr>
-                  <th>Ruta</th>
-                  <th>Total en USD</th>
-                  <th>ISD</th>
-                  <th>Proveedor recibe</th>
-                  <th>Nota</th>
+                  <th scope="col">Ruta</th>
+                  <th scope="col">Total en USD</th>
+                  <th scope="col">ISD</th>
+                  <th scope="col">Proveedor recibe</th>
+                  <th scope="col">Notas y fuentes</th>
                 </tr>
               </thead>
               <tbody>
                 {result.routes.map((route) => {
                   const isSelected = selectedRoute === route.id;
-                  const isCheapest = cheapestId === route.id;
                   const beloAge = secondsAgo(result.asOf.belo?.asOf);
                   return (
                     <tr
                       key={route.id}
-                      className={`route-row ${route.unavailable ? "unavailable" : ""}`}
-                      aria-selected={isSelected}
+                      className={`route-row ${route.unavailable ? "unavailable" : ""} ${isSelected ? "selected" : ""}`}
                       onClick={() => {
                         if (!route.unavailable) setSelectedRoute(route.id);
                       }}
                     >
                       <td>
-                        <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: route.unavailable ? "not-allowed" : "pointer" }}>
+                        <label
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.4rem",
+                            cursor: route.unavailable ? "not-allowed" : "pointer",
+                          }}
+                        >
                           <input
                             type="radio"
                             name="route"
@@ -440,8 +522,7 @@ export function PreflightPage() {
                           />
                           <span>{route.label}</span>
                         </label>
-                        {route.simulated && <span className="badge badge-sim">SIMULADA</span>}{" "}
-                        {isCheapest && <span className="badge badge-best">Menor costo</span>}
+                        {route.simulated && <span className="badge badge-sim">SIMULADA</span>}
                       </td>
                       <td>
                         {route.unavailable
@@ -463,15 +544,24 @@ export function PreflightPage() {
                       <td>
                         {route.unavailable ? (
                           <span>{route.unavailableReason ?? "sin cotización"}</span>
-                        ) : route.id === "belo" ? (
-                          <span>
-                            {result.asOf.belo?.stale
-                              ? `precio en caché (stale, hace ${beloAge ?? "?"}s)`
-                              : `precio en vivo hace ${beloAge ?? 0}s`}
-                            {route.notes[0] ? ` · ${route.notes[0]}` : ""}
-                          </span>
                         ) : (
-                          <span>{route.notes[0] ?? route.timeNote}</span>
+                          <>
+                            {route.id === "belo" && (
+                              <span className="cite" style={{ marginTop: 0 }}>
+                                {result.asOf.belo?.stale
+                                  ? `Belo en caché (stale, hace ${beloAge ?? "?"}s)`
+                                  : `Belo en vivo hace ${beloAge ?? 0}s`}{" "}
+                                · TRM diaria {result.asOf.trm?.desde ?? ""}→
+                                {result.asOf.trm?.hasta ?? ""}
+                              </span>
+                            )}
+                            {route.notes.map((note) => (
+                              <span key={note} className="cite">
+                                {note}
+                              </span>
+                            ))}
+                            <span className="cite">{route.timeNote}</span>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -489,7 +579,9 @@ export function PreflightPage() {
           <ul className="checklist">
             {result.expediente.items.map((item) => (
               <li key={item.id}>
-                <span aria-label={item.state}>{stateGlyph(item.state)}</span>
+                <span role="img" aria-label={stateLabel(item.state)}>
+                  {stateGlyph(item.state)}
+                </span>
                 <div>
                   <strong>
                     {item.label} {item.side !== "-" ? `(${item.side})` : ""}
@@ -506,6 +598,15 @@ export function PreflightPage() {
       {result && (
         <section aria-labelledby="sec-decide">
           <h2 id="sec-decide">Decisión</h2>
+          <label className="toggle" style={{ marginBottom: "0.65rem" }}>
+            <input
+              type="checkbox"
+              checked={ackNoMoney}
+              disabled={loading || deciding}
+              onChange={(e) => setAckNoMoney(e.target.checked)}
+            />
+            <span>Entiendo que esto no mueve dinero</span>
+          </label>
           <div className="btn-row">
             <button
               type="button"
@@ -516,6 +617,14 @@ export function PreflightPage() {
               Decido yo: usar {selectedRoute ? ROUTE_SHORT_NAME[selectedRoute] : "ruta elegida"}
             </button>
           </div>
+          {!expedienteReady && (
+            <p className="muted">
+              Completa o corrige los ítems críticos (✗) del expediente antes de decidir.
+            </p>
+          )}
+          {expedienteReady && !selectedRoute && (
+            <p className="muted">Elige una ruta disponible en la tabla anterior para continuar.</p>
+          )}
           <p className="muted">Esta aplicación nunca mueve dinero.</p>
 
           {decision && (

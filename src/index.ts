@@ -1,6 +1,6 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { getBelo, getTrm, type BeloPair, type Stamped } from "./adapters/prices";
+import { getBelo, getTrm, type BeloPair, type Stamped, type TrmData } from "./adapters/prices";
 import { extractInvoice } from "./ai/extract";
 import { ALLOWED_AI_MODELS, DEFAULT_AI_MODEL, type AiBinding, type AllowedAiModel } from "./ai/run";
 import { SPIKE_CASES, type SpikeCaseId } from "./ai/spike-cases";
@@ -9,10 +9,17 @@ import { computeArenaSetHash, runArenaCase } from "./arena/run";
 import { DEMO_CASES, getDemoCase } from "./fixtures/cases";
 import { analyze, type AnalyzePrices } from "./pipeline/analyze";
 import {
+  canonicalJson,
+  computePercentiles,
   counters,
+  getAnalysisSnapshot,
+  getArenaResultsByRunId,
+  hasArenaRun,
   recordAnalysis,
+  recordArenaCaseResult,
   recordArenaRun,
   recordDecision,
+  saveAnalysisSnapshot,
   sha256Hex,
   verifyChain,
   type D1Like,
@@ -23,6 +30,7 @@ export type Bindings = {
   DB?: D1Like;
   APP_VERSION?: string;
   GIT_SHA?: string;
+  SPIKE_SECRET?: string;
 };
 
 const app = new Hono<{ Bindings: Bindings }>();
@@ -32,29 +40,52 @@ const ANALYZE_RATE_LIMIT = 30;
 const ARENA_RATE_LIMIT = 40;
 const DECIDE_RATE_LIMIT = 30;
 const ARENA_RECORD_RATE_LIMIT = 20;
+const READ_RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
 
-function createRateLimiter(limit: number, windowMs: number) {
-  let hits: number[] = [];
+function getClientIp(c: Context): string {
+  const cfIp = c.req.header("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  const xff = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+  if (xff) return xff;
+  return "local";
+}
+
+function createIpRateLimiter(limit: number, windowMs: number, maxKeys = 1000) {
+  const byIp = new Map<string, number[]>();
   return {
-    check(now = Date.now()): boolean {
+    check(ip: string, now = Date.now()): boolean {
       const cutoff = now - windowMs;
-      hits = hits.filter((ts) => ts > cutoff);
-      if (hits.length >= limit) return false;
-      hits.push(now);
+      if (byIp.size > maxKeys) {
+        for (const [k, tsList] of byIp) {
+          const fresh = tsList.filter((ts) => ts > cutoff);
+          if (fresh.length === 0) byIp.delete(k);
+          else byIp.set(k, fresh);
+        }
+        if (byIp.size > maxKeys) byIp.clear();
+      }
+      const existing = byIp.get(ip) ?? [];
+      const fresh = existing.filter((ts) => ts > cutoff);
+      if (fresh.length >= limit) {
+        byIp.set(ip, fresh);
+        return false;
+      }
+      fresh.push(now);
+      byIp.set(ip, fresh);
       return true;
     },
     reset(): void {
-      hits = [];
+      byIp.clear();
     },
   };
 }
 
-const spikeLimiter = createRateLimiter(SPIKE_RATE_LIMIT, RATE_WINDOW_MS);
-const analyzeLimiter = createRateLimiter(ANALYZE_RATE_LIMIT, RATE_WINDOW_MS);
-const arenaLimiter = createRateLimiter(ARENA_RATE_LIMIT, RATE_WINDOW_MS);
-const decideLimiter = createRateLimiter(DECIDE_RATE_LIMIT, RATE_WINDOW_MS);
-const arenaRecordLimiter = createRateLimiter(ARENA_RECORD_RATE_LIMIT, RATE_WINDOW_MS);
+const spikeLimiter = createIpRateLimiter(SPIKE_RATE_LIMIT, RATE_WINDOW_MS);
+const analyzeLimiter = createIpRateLimiter(ANALYZE_RATE_LIMIT, RATE_WINDOW_MS);
+const arenaLimiter = createIpRateLimiter(ARENA_RATE_LIMIT, RATE_WINDOW_MS);
+const decideLimiter = createIpRateLimiter(DECIDE_RATE_LIMIT, RATE_WINDOW_MS);
+const arenaRecordLimiter = createIpRateLimiter(ARENA_RECORD_RATE_LIMIT, RATE_WINDOW_MS);
+const readLimiter = createIpRateLimiter(READ_RATE_LIMIT, RATE_WINDOW_MS);
 
 export function resetSpikeRateLimit(): void {
   spikeLimiter.reset();
@@ -76,6 +107,28 @@ export function resetArenaRecordRateLimit(): void {
   arenaRecordLimiter.reset();
 }
 
+export function resetReadRateLimit(): void {
+  readLimiter.reset();
+}
+
+app.use("*", async (c, next) => {
+  await next();
+  c.header("X-Frame-Options", "DENY");
+  c.header("X-Content-Type-Options", "nosniff");
+  c.header("Referrer-Policy", "no-referrer");
+  c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+});
+
+app.use("/api/*", async (c, next) => {
+  if (c.req.method === "POST") {
+    const ct = (c.req.header("content-type") ?? "").toLowerCase();
+    if (!ct.includes("application/json")) {
+      return c.json({ ok: false, error: "Content-Type debe ser application/json" }, 415);
+    }
+  }
+  await next();
+});
+
 function isAllowedModel(value: string): value is AllowedAiModel {
   return (ALLOWED_AI_MODELS as readonly string[]).includes(value);
 }
@@ -86,7 +139,7 @@ function isSpikeCaseId(value: string): value is SpikeCaseId {
 
 function toAnalyzePrices(
   belo: Stamped<Record<string, BeloPair>>,
-  trm: Stamped<{ valor: number; desde: string; hasta: string }>,
+  trm: Stamped<TrmData>,
 ): AnalyzePrices {
   const usdtColt = belo.data?.["USDT/COLt"];
   return {
@@ -120,23 +173,25 @@ const REAL_VS_SIMULATED = [
   },
   {
     component: "ISD general 5% y exención 3 SBU ($1.446/quincena)",
-    status: "Real",
-    detail: "Normativa SRI 2026; exención apagada por defecto (NO VERIFICADA)",
+    status: "Real (norma) · no verificada con contador",
+    detail: "Normativa SRI 2026; cálculo por defecto sin exención (NO VERIFICADA con contador)",
   },
   {
     component: "Tarifario wire Banco Pichincha (nov-2026)",
-    status: "Real",
-    detail: "Tramos con IVA; corresponsal no publicado (campo editable estimado)",
+    status: "Real (tarifario citado)",
+    detail:
+      "Tramos con IVA según tarifario citado, no verificado de forma independiente; corresponsal no publicado (estimado)",
   },
   {
     component: "Precio Belo (USDT/COLt, USD/USDT)",
     status: "Real, en vivo",
-    detail: "API pública Belo con caché 60 s y fallback stale ≤5 min",
+    detail:
+      "API pública Belo con caché 60 s y fallback stale ≤5 min; comisión/red no publicada (estimado)",
   },
   {
     component: "TRM (COP/USD)",
-    status: "Real, en vivo",
-    detail: "Superfinanciera vía datos.gov.co (32sa-8pi3)",
+    status: "Real, diaria",
+    detail: "Superfinanciera vía datos.gov.co (32sa-8pi3); tasa oficial diaria por vigencia",
   },
   {
     component: "Tarifa fintech",
@@ -162,24 +217,32 @@ const REAL_VS_SIMULATED = [
 
 const AnalyzeBodySchema = z
   .object({
-    caseId: z.string().trim().min(1).optional(),
+    caseId: z.string().trim().min(1).max(64).optional(),
     text: z.string().max(8000, "text excede el máximo de 8000 caracteres").optional(),
     exemption: z.boolean().optional(),
     corresponsalUsd: z.number().finite().nonnegative().optional(),
-    confirmations: z.record(z.string().regex(/^\d+$/), z.string().trim().min(1)).optional(),
+    confirmations: z
+      .record(z.string().trim().min(1).max(120), z.string().trim().min(1).max(30))
+      .refine((rec) => Object.keys(rec).length <= 12, "Máximo 12 confirmaciones por factura")
+      .optional(),
     motivo: z.enum(["importacion", "anticipo", "otro"]).nullable().optional(),
     daiNumber: z.string().trim().max(100).nullable().optional(),
     cambioDeclarationAcknowledged: z.boolean().optional(),
     routeId: z.enum(["wire", "fintech", "belo"]).nullable().optional(),
-    model: z.string().trim().min(1).optional(),
+    model: z.string().trim().min(1).max(120).optional(),
     mode: z.enum(["live", "demo", "jurado"]).optional(),
   })
   .strip();
 
 const ArenaRunOneBodySchema = z
   .object({
-    id: z.string().trim().min(1),
-    model: z.string().trim().min(1).optional(),
+    id: z.string().trim().min(1).max(64),
+    model: z.string().trim().min(1).max(120).optional(),
+    runId: z
+      .string()
+      .trim()
+      .regex(/^[0-9a-f-]{8,64}$/i, "runId inválido")
+      .optional(),
   })
   .strip();
 
@@ -189,8 +252,8 @@ const DecideBodySchema = z
     analysisSummary: z
       .object({
         inputHash: z.string().trim().min(1).max(128),
-        isdUsd: z.number().finite().nonnegative().nullable(),
-        status: z.enum(["READY", "NEEDS_INPUT", "BLOCKED", "EXTRACTION_FAILED"]),
+        isdUsd: z.number().finite().nonnegative().nullable().optional(),
+        status: z.enum(["READY", "NEEDS_INPUT", "BLOCKED", "EXTRACTION_FAILED"]).optional(),
       })
       .strip(),
   })
@@ -198,40 +261,37 @@ const DecideBodySchema = z
 
 const ArenaRecordBodySchema = z
   .object({
-    model: z.string().trim().min(1).max(160),
-    setHash: z
+    runId: z
       .string()
       .trim()
-      .regex(/^[0-9a-f]{64}$/i, "setHash debe ser SHA-256 hex de 64 caracteres")
-      .optional(),
-    normalOk: z.number().int().min(0),
-    normalTotal: z.number().int().min(1),
-    trapsAccepted: z.number().int().min(0),
-    trapsTotal: z.number().int().min(1),
-    p50Ms: z.number().finite().nonnegative(),
-    p95Ms: z.number().finite().nonnegative(),
-    avgCostUsd: z.number().finite().nonnegative().nullable().optional(),
-    source: z.enum(["script", "browser", "seed", "ci"]).default("browser"),
-    createdAt: z.number().int().positive().optional(),
+      .regex(/^[0-9a-f-]{8,64}$/i, "runId inválido"),
   })
-  .strip()
-  .refine((d) => d.normalOk <= d.normalTotal, {
-    message: "normalOk no puede superar normalTotal",
-  })
-  .refine((d) => d.trapsAccepted <= d.trapsTotal, {
-    message: "trapsAccepted no puede superar trapsTotal",
-  });
+  .strip();
 
 app.get("/health", (c) => c.json({ ok: true, name: "rumichaca-prevuelo", ts: new Date().toISOString() }));
 app.get("/api/health", (c) => c.json({ ok: true }));
 
-// Spike H0: precios en vivo (Belo + TRM). 60 s de caché; etiqueta stale si hay 429/timeout (<=5 min).
 app.get("/api/prices", async (c) => {
-  const [belo, trm] = await Promise.all([getBelo(), getTrm()]);
+  if (!readLimiter.check(getClientIp(c))) {
+    return c.json({ ok: false, error: "Límite de tasa excedido (máx 60 req/min)" }, 429);
+  }
+  const [belo, trm] = await Promise.all([
+    getBelo(Date.now(), c.env?.DB),
+    getTrm(Date.now(), c.env?.DB),
+  ]);
   return c.json({ belo, trm });
 });
 
 app.get("/api/_spike/ai", async (c) => {
+  const expectedSecret = c.env?.SPIKE_SECRET?.trim();
+  if (!expectedSecret) {
+    return c.json({ ok: false, error: "No encontrado" }, 404);
+  }
+  const providedSecret = c.req.query("secret") ?? "";
+  if (providedSecret !== expectedSecret) {
+    return c.json({ ok: false, error: "Acceso denegado" }, 403);
+  }
+
   const modelParam = c.req.query("model") ?? DEFAULT_AI_MODEL;
   if (!isAllowedModel(modelParam)) {
     return c.json({ ok: false, error: "Modelo no permitido" }, 400);
@@ -242,7 +302,7 @@ app.get("/api/_spike/ai", async (c) => {
     return c.json({ ok: false, error: "Caso inválido; usa demo-1, demo-2 o demo-3" }, 400);
   }
 
-  if (!spikeLimiter.check()) {
+  if (!spikeLimiter.check(getClientIp(c))) {
     return c.json({ ok: false, error: "Límite de tasa excedido (máx 20 req/min)" }, 429);
   }
 
@@ -268,7 +328,6 @@ app.get("/api/_spike/ai", async (c) => {
     attempts: result.attempts,
     ok: false,
     reason: result.reason,
-    detail: result.detail,
   });
 });
 
@@ -279,7 +338,7 @@ app.get("/api/cases", (c) =>
 app.post("/api/analyze", async (c) => {
   const demoQuery = c.req.query("demo") === "1";
 
-  if (!analyzeLimiter.check()) {
+  if (!analyzeLimiter.check(getClientIp(c))) {
     return c.json({ ok: false, error: "Límite de tasa excedido (máx 30 req/min)" }, 429);
   }
 
@@ -324,17 +383,24 @@ app.post("/api/analyze", async (c) => {
     return c.json({ ok: false, error: "Binding AI no configurado" }, 500);
   }
 
-  let confirmations: Record<number, string> | undefined;
-  if (body.confirmations) {
-    confirmations = {};
-    for (const [key, val] of Object.entries(body.confirmations)) {
-      confirmations[Number(key)] = val;
-    }
-  }
+  const confirmations: Record<string, string> | undefined = body.confirmations
+    ? { ...body.confirmations }
+    : undefined;
 
   try {
-    const inputHash = await sha256Hex(text);
-    const [belo, trm] = await Promise.all([getBelo(), getTrm()]);
+    const inputHash = await sha256Hex(
+      canonicalJson({
+        text,
+        exemption: Boolean(body.exemption),
+        confirmations: confirmations ?? null,
+        motivo: body.motivo ?? null,
+        corresponsalUsd: body.corresponsalUsd ?? 0,
+      }),
+    );
+    const [belo, trm] = await Promise.all([
+      getBelo(Date.now(), c.env?.DB),
+      getTrm(Date.now(), c.env?.DB),
+    ]);
     const prices = toAnalyzePrices(belo, trm);
     const result = await analyze(
       { ai, model: body.model ?? DEFAULT_AI_MODEL, prices },
@@ -359,15 +425,23 @@ app.post("/api/analyze", async (c) => {
     const mode = demoQuery ? "demo" : (body.mode ?? (body.caseId ? "demo" : "live"));
 
     try {
-      await recordAnalysis(c.env?.DB, {
-        inputHash,
-        status: result.status,
-        latencyMs: result.latencyMs.total,
-        lines: result.lines.length,
-        linesSourced,
-        linesBlocked,
-        mode,
-      });
+      await Promise.all([
+        recordAnalysis(c.env?.DB, {
+          inputHash,
+          status: result.status,
+          latencyMs: result.latencyMs.total,
+          lines: result.lines.length,
+          linesSourced,
+          linesBlocked,
+          mode,
+        }),
+        saveAnalysisSnapshot(c.env?.DB, {
+          inputHash,
+          status: result.status,
+          isdUsd: result.isd?.totalIsdUsd ?? null,
+          expedienteReady: Boolean(result.expediente?.ready),
+        }),
+      ]);
     } catch {
       // Best effort: nunca fallar /api/analyze por D1
     }
@@ -379,7 +453,7 @@ app.post("/api/analyze", async (c) => {
 });
 
 app.post("/api/decide", async (c) => {
-  if (!decideLimiter.check()) {
+  if (!decideLimiter.check(getClientIp(c))) {
     return c.json({ ok: false, error: "Límite de tasa excedido (máx 30 req/min)" }, 429);
   }
 
@@ -398,13 +472,38 @@ app.post("/api/decide", async (c) => {
     );
   }
 
+  const db = c.env?.DB;
+  if (!db) {
+    return c.json({ ok: false, error: "Base de datos no disponible para validar la decisión" }, 503);
+  }
+
   const { route, analysisSummary } = parsed.data;
   try {
-    const rec = await recordDecision(c.env?.DB, {
-      inputHash: analysisSummary.inputHash,
+    const snap = await getAnalysisSnapshot(db, analysisSummary.inputHash);
+    if (!snap) {
+      return c.json(
+        { ok: false, error: "No existe un análisis registrado para este inputHash" },
+        400,
+      );
+    }
+    if (snap.status !== "READY") {
+      return c.json(
+        { ok: false, error: "Solo se puede decidir sobre un análisis en estado READY" },
+        400,
+      );
+    }
+    if (!snap.expedienteReady) {
+      return c.json(
+        { ok: false, error: "El expediente tiene ítems críticos faltantes" },
+        400,
+      );
+    }
+
+    const rec = await recordDecision(db, {
+      inputHash: snap.inputHash,
       route,
-      isdUsd: analysisSummary.isdUsd,
-      status: analysisSummary.status,
+      isdUsd: snap.isdUsd,
+      status: snap.status,
     });
     return c.json({
       id: rec.id,
@@ -423,7 +522,7 @@ app.get("/api/arena/cases", (c) =>
 );
 
 app.post("/api/arena/run-one", async (c) => {
-  if (!arenaLimiter.check()) {
+  if (!arenaLimiter.check(getClientIp(c))) {
     return c.json({ ok: false, error: "Límite de tasa excedido (máx 40 req/min)" }, 429);
   }
 
@@ -436,10 +535,12 @@ app.post("/api/arena/run-one", async (c) => {
 
   const parsed = ArenaRunOneBodySchema.safeParse(rawBody);
   if (!parsed.success) {
-    return c.json({ ok: false, error: "Solicitud inválida; se requiere id" }, 400);
+    return c.json({ ok: false, error: "Solicitud inválida; se requiere id válido" }, 400);
   }
 
   const { id, model } = parsed.data;
+  const runId = parsed.data.runId ?? crypto.randomUUID();
+
   if (model && !isAllowedModel(model)) {
     return c.json({ ok: false, error: "Modelo no permitido" }, 400);
   }
@@ -455,17 +556,37 @@ app.post("/api/arena/run-one", async (c) => {
   }
 
   try {
-    const [belo, trm] = await Promise.all([getBelo(), getTrm()]);
+    const [belo, trm, setHash] = await Promise.all([
+      getBelo(Date.now(), c.env?.DB),
+      getTrm(Date.now(), c.env?.DB),
+      computeArenaSetHash(ARENA_CASES),
+    ]);
     const prices = toAnalyzePrices(belo, trm);
     const result = await runArenaCase({ ai, model: model ?? DEFAULT_AI_MODEL, prices }, caseDef);
-    return c.json(result);
+
+    try {
+      await recordArenaCaseResult(c.env?.DB, {
+        runId,
+        caseId: caseDef.id,
+        ok: result.pass,
+        trapAccepted: result.trapAccepted,
+        kind: caseDef.kind,
+        model: result.model,
+        setHash,
+        ms: result.latencyMs,
+      });
+    } catch {
+      // Best effort si DB no está disponible en tests aislados
+    }
+
+    return c.json({ ...result, runId });
   } catch {
     return c.json({ ok: false, error: "Error interno al ejecutar el caso de arena" }, 500);
   }
 });
 
 app.post("/api/arena/record", async (c) => {
-  if (!arenaRecordLimiter.check()) {
+  if (!arenaRecordLimiter.check(getClientIp(c))) {
     return c.json({ ok: false, error: "Límite de tasa excedido (máx 20 req/min)" }, 429);
   }
 
@@ -479,32 +600,84 @@ app.post("/api/arena/record", async (c) => {
   const parsed = ArenaRecordBodySchema.safeParse(rawBody);
   if (!parsed.success) {
     return c.json(
-      { ok: false, error: parsed.error.issues[0]?.message ?? "Resumen de arena inválido" },
+      { ok: false, error: parsed.error.issues[0]?.message ?? "Se requiere runId válido" },
       400,
     );
   }
 
-  const data = parsed.data;
+  const db = c.env?.DB;
+  if (!db) {
+    return c.json({ ok: false, error: "Base de datos no disponible para registrar arena" }, 503);
+  }
+
+  const { runId } = parsed.data;
   try {
-    const setHash = (data.setHash ?? (await computeArenaSetHash(ARENA_CASES))).toLowerCase();
-    const rec = await recordArenaRun(c.env?.DB, {
-      createdAt: data.createdAt,
-      model: data.model,
-      setHash,
-      normalOk: data.normalOk,
-      normalTotal: data.normalTotal,
-      trapsAccepted: data.trapsAccepted,
-      trapsTotal: data.trapsTotal,
-      p50Ms: data.p50Ms,
-      p95Ms: data.p95Ms,
-      avgCostUsd: data.avgCostUsd ?? null,
-      source: data.source,
+    if (await hasArenaRun(db, runId)) {
+      return c.json({ ok: false, error: "Esta corrida de arena ya fue registrada" }, 409);
+    }
+
+    const [rows, currentSetHash] = await Promise.all([
+      getArenaResultsByRunId(db, runId),
+      computeArenaSetHash(ARENA_CASES),
+    ]);
+
+    const matchingRows = rows.filter((r) => r.setHash === currentSetHash);
+    const byCaseId = new Map(matchingRows.map((r) => [r.caseId, r]));
+
+    if (byCaseId.size !== ARENA_CASES.length || !ARENA_CASES.every((cDef) => byCaseId.has(cDef.id))) {
+      return c.json(
+        {
+          ok: false,
+          error: `Corrida incompleta o de otro set: se requieren los ${ARENA_CASES.length} casos del set actual`,
+        },
+        400,
+      );
+    }
+
+    const models = new Set(matchingRows.map((r) => r.model));
+    if (models.size !== 1) {
+      return c.json({ ok: false, error: "Los casos de la corrida usan modelos distintos" }, 400);
+    }
+
+    const model = [...models][0];
+    const normalRows = matchingRows.filter((r) => r.kind === "normal");
+    const trapRows = matchingRows.filter((r) => r.kind === "trap");
+    const normalOk = normalRows.filter((r) => r.ok).length;
+    const normalTotal = normalRows.length;
+    const trapsAccepted = trapRows.filter((r) => r.trapAccepted).length;
+    const trapsTotal = trapRows.length;
+    const { p50, p95 } = computePercentiles(matchingRows.map((r) => r.ms));
+    const createdAt = Date.now();
+    const source = "server";
+
+    const rec = await recordArenaRun(db, {
+      id: runId,
+      createdAt,
+      model,
+      setHash: currentSetHash,
+      normalOk,
+      normalTotal,
+      trapsAccepted,
+      trapsTotal,
+      p50Ms: p50 ?? 0,
+      p95Ms: p95 ?? 0,
+      avgCostUsd: null,
+      source,
     });
+
     return c.json({
       ok: true,
       id: rec.id,
       createdAt: rec.createdAt,
-      setHash,
+      setHash: currentSetHash,
+      model,
+      source,
+      normalOk,
+      normalTotal,
+      trapsAccepted,
+      trapsTotal,
+      p50Ms: p50 ?? 0,
+      p95Ms: p95 ?? 0,
       persisted: rec.persisted,
     });
   } catch {
@@ -513,11 +686,15 @@ app.post("/api/arena/record", async (c) => {
 });
 
 app.get("/api/jurado/counters", async (c) => {
+  if (!readLimiter.check(getClientIp(c))) {
+    return c.json({ ok: false, error: "Límite de tasa excedido (máx 60 req/min)" }, 429);
+  }
+
   const [storeCounters, setHash, belo, trm] = await Promise.all([
     counters(c.env?.DB),
     computeArenaSetHash(ARENA_CASES),
-    getBelo(),
-    getTrm(),
+    getBelo(Date.now(), c.env?.DB),
+    getTrm(Date.now(), c.env?.DB),
   ]);
 
   const normalTotal = ARENA_CASES.filter((item) => item.kind === "normal").length;
@@ -547,13 +724,17 @@ app.get("/api/jurado/counters", async (c) => {
         stale: belo.stale,
         ageSec: belo.ageSec,
         available: belo.data !== null && belo.asOf !== null,
+        error: belo.error ?? null,
       },
       trm: {
         asOf: trm.asOf !== null ? new Date(trm.asOf).toISOString() : null,
         stale: trm.stale,
         ageSec: trm.ageSec,
         valor: trm.data?.valor ?? null,
+        desde: trm.data?.desde ?? null,
+        hasta: trm.data?.hasta ?? null,
         available: trm.data !== null && trm.asOf !== null,
+        error: trm.error ?? null,
       },
     },
     version: c.env?.APP_VERSION ?? "0.1.0",
@@ -564,6 +745,9 @@ app.get("/api/jurado/counters", async (c) => {
 });
 
 app.get("/api/audit/verify", async (c) => {
+  if (!readLimiter.check(getClientIp(c))) {
+    return c.json({ ok: false, error: "Límite de tasa excedido (máx 60 req/min)" }, 429);
+  }
   const result = await verifyChain(c.env?.DB);
   return c.json(result);
 });

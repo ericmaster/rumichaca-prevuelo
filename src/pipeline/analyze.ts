@@ -1,10 +1,16 @@
 import { extractInvoice } from "../ai/extract";
 import { proposeHs } from "../ai/propose";
-import { DEFAULT_AI_MODEL, type AiBinding, type AiUsage } from "../ai/run";
+import { DEFAULT_AI_MODEL, type AiBinding, type AiUsage, type RunJsonErrorReason } from "../ai/run";
 import type { ExtractedInvoice, HsProposalItem } from "../ai/schemas";
 import { verifyHs } from "../ai/verify";
 import { buildExpediente } from "../core/expediente";
-import { computeIsd, normalizeHs as normalizeCoreHs, resolveLine } from "../core/isd";
+import {
+  computeIsd,
+  lineConfirmKey,
+  lookupIsd,
+  normalizeHs as normalizeCoreHs,
+  resolveLine,
+} from "../core/isd";
 import { compareRoutes } from "../core/routes";
 import type {
   ComparedRouteQuote,
@@ -16,7 +22,14 @@ import type {
   RouteId,
   ValidationIssue,
 } from "../core/types";
-import { checkInvoice } from "../core/validators";
+import {
+  MAX_INVOICE_LINES,
+  amountAppearsInText,
+  checkInvoice,
+  currencyAppearsInText,
+  hasPromptDelimiters,
+  hsAppearsInInvoiceLine,
+} from "../core/validators";
 
 export interface AnalyzePrices {
   trm: {
@@ -44,7 +57,7 @@ export interface AnalyzeInput {
   text: string;
   exemption?: boolean;
   corresponsalUsd?: number;
-  confirmations?: Record<number, string>;
+  confirmations?: Record<string | number, string>;
   motivo?: MotivoEnvio | null;
   daiNumber?: string | null;
   cambioDeclarationAcknowledged?: boolean;
@@ -56,7 +69,12 @@ export type AnalyzeStatus = "READY" | "NEEDS_INPUT" | "BLOCKED" | "EXTRACTION_FA
 export type AnalyzeIssue =
   | ValidationIssue
   | {
-      code: "DUPLICATE_INVOICE" | "HS_CONFLICT";
+      code:
+        | "DUPLICATE_INVOICE"
+        | "HS_CONFLICT"
+        | "PROMPT_DELIMITER"
+        | "AMOUNT_NOT_IN_TEXT"
+        | "CURRENCY_NOT_IN_TEXT";
       severity: "BLOCK";
       message: string;
       lineIndex?: number;
@@ -65,6 +83,7 @@ export type AnalyzeIssue =
 export type AnalyzedLine = ResolvedLine & {
   proposals?: HsProposalItem[];
   hsVerified?: boolean;
+  lineKey?: string;
 };
 
 export interface AnalyzePricesAsOf {
@@ -145,8 +164,24 @@ function accumulateUsage(usages: ReadonlyArray<AiUsage | undefined>): AiUsage | 
   return out;
 }
 
-function dedupe(items: readonly string[]): string[] {
-  return [...new Set(items.filter((s) => s.trim().length > 0))];
+function dedupeBlockedReasons(items: readonly string[]): string[] {
+  const byCore = new Map<string, string>();
+  for (const raw of items) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const core = trimmed.replace(/^L[ií]nea\s+\d+:\s*/i, "").toLowerCase();
+    const existing = byCore.get(core);
+    if (!existing || (/^L[ií]nea\s+\d+:/i.test(trimmed) && !/^L[ií]nea\s+\d+:/i.test(existing))) {
+      byCore.set(core, trimmed);
+    }
+  }
+  return [...byCore.values()];
+}
+
+function genericExtractError(reason: RunJsonErrorReason): string {
+  if (reason === "AI_ERROR") return "No se pudo leer la factura: error o timeout del modelo de IA";
+  if (reason === "NOT_JSON") return "No se pudo leer la factura: respuesta no estructurada del modelo";
+  return "No se pudo leer la factura: formato incompleto o no reconocido";
 }
 
 function buildPricesAsOf(prices: AnalyzePrices): AnalyzePricesAsOf {
@@ -190,7 +225,7 @@ function detectDuplicateInvoice(text: string): string | null {
   }
 
   const totalMatches = text.match(
-    /^\s*TOTAL(?:\s+(?:FACTURA|A\s+PAGAR|GENERAL))?\s*[:=]?\s*(?:USD|EUR|COP|\$)?\s*-?[\d.,]+/gim,
+    /^\s*TOTAL(?:\s+(?:FACTURA|A\s+PAGAR|GENERAL))?\s*[:=]?\s*(?:(?:USD|EUR|COP|US\$|\$)\s*-?[\d.,]+|-?[\d.,]+\s*(?:USD|EUR|COP))\b/gim,
   );
   if (totalMatches && totalMatches.length >= 2) {
     return "Texto contiene múltiples totales de factura (posible factura duplicada)";
@@ -226,9 +261,28 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
   const asOf = buildPricesAsOf(deps.prices);
   const disclaimers = buildDisclaimers(exemption, deps.prices);
 
+  if (hasPromptDelimiters(input.text)) {
+    const msg = "El texto contiene delimitadores reservados (<<< / >>>) no permitidos";
+    return {
+      status: "BLOCKED",
+      reason: msg,
+      extraction: null,
+      issues: [{ code: "PROMPT_DELIMITER", severity: "BLOCK", message: msg }],
+      lines: [],
+      isd: null,
+      routes: [],
+      expediente: null,
+      blockedReasons: [msg],
+      latencyMs: { extract: 0, total: Date.now() - startedAt },
+      model,
+      asOf,
+      disclaimers,
+    };
+  }
+
   const extractRes = await extractInvoice(deps.ai, input.text, { model });
   if (!extractRes.ok) {
-    const reason = `${extractRes.reason}: ${extractRes.detail}`;
+    const reason = genericExtractError(extractRes.reason);
     return {
       status: "EXTRACTION_FAILED",
       reason,
@@ -261,7 +315,32 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
       severity: "BLOCK",
       message: "La factura no declara totalUsd",
     });
+  } else if (!amountAppearsInText(input.text, extraction.totalUsd)) {
+    issues.push({
+      code: "AMOUNT_NOT_IN_TEXT",
+      severity: "BLOCK",
+      message: `El total extraído (${extraction.totalUsd}) no aparece en el texto de la factura`,
+    });
   }
+
+  if (extraction.currency && !currencyAppearsInText(input.text, extraction.currency)) {
+    issues.push({
+      code: "CURRENCY_NOT_IN_TEXT",
+      severity: "BLOCK",
+      message: `La moneda extraída (${extraction.currency}) no aparece en el texto de la factura`,
+    });
+  }
+
+  invoice.lines.forEach((line, idx) => {
+    if (!amountAppearsInText(input.text, line.valueUsd)) {
+      issues.push({
+        code: "AMOUNT_NOT_IN_TEXT",
+        severity: "BLOCK",
+        message: `Línea ${idx + 1}: el valor (${line.valueUsd}) no aparece en el texto de la factura`,
+        lineIndex: idx,
+      });
+    }
+  });
 
   const duplicateReason = detectDuplicateInvoice(input.text);
   if (duplicateReason) {
@@ -272,6 +351,50 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     });
   }
 
+  if (invoice.lines.length > MAX_INVOICE_LINES) {
+    const blockIssues = issues.filter((i) => i.severity === "BLOCK");
+    const blockedReasons = dedupeBlockedReasons(blockIssues.map((b) => b.message));
+    const emptyLines = invoice.lines.map((line, idx) => ({
+      ...resolveLine(line, { index: idx, hsSource: "NONE", hsCode: null }),
+      lineKey: lineConfirmKey(line.description, line.valueUsd),
+    }));
+    const isdBlocked: IsdComputation = {
+      ...computeIsd(emptyLines, { exemption }),
+      totalIsdUsd: null,
+      blockedReasons,
+    };
+    const extraIssues = issues.slice(validation.issues.length);
+    const expediente = buildExpediente({
+      invoice,
+      isd: isdBlocked,
+      routeId: input.routeId ?? null,
+      motivo: input.motivo ?? null,
+      daiNumber: input.daiNumber ?? null,
+      cambioDeclarationAcknowledged: input.cambioDeclarationAcknowledged ?? false,
+      priceAsOf:
+        deps.prices.belo && deps.prices.trm ? new Date(deps.prices.belo.asOf).toISOString() : null,
+      extraIssues,
+    });
+    return {
+      status: "BLOCKED",
+      extraction,
+      issues,
+      lines: emptyLines,
+      isd: isdBlocked,
+      routes: [],
+      expediente,
+      blockedReasons,
+      latencyMs: {
+        extract: extractRes.latencyMs,
+        total: Date.now() - startedAt,
+      },
+      ...(extractRes.usage ? { usage: extractRes.usage } : {}),
+      model,
+      asOf,
+      disclaimers,
+    };
+  }
+
   const usages: Array<AiUsage | undefined> = [extractRes.usage];
 
   const lineOutputs = await mapWithConcurrency(
@@ -279,14 +402,49 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     LINE_CONCURRENCY,
     async (line, idx): Promise<{ analyzed: AnalyzedLine; usage?: AiUsage[] }> => {
       const lineUsages: Array<AiUsage | undefined> = [];
+      const lKey = lineConfirmKey(line.description, line.valueUsd);
 
       if (line.hsDeclared && line.hsDeclared.trim() !== "") {
         const normalized = normalizeCoreHs(line.hsDeclared);
-        if (normalized && !normalized.startsWith("27")) {
+        if (normalized && !hsAppearsInInvoiceLine(input.text, line.description, line.hsDeclared)) {
+          return {
+            analyzed: {
+              ...resolveLine(line, {
+                index: idx,
+                hsSource: "NONE",
+                hsCode: null,
+              }),
+              reason: "Subpartida declarada no aparece literalmente en la línea de la factura",
+              hsVerified: false,
+              lineKey: lKey,
+            },
+            usage: [],
+          };
+        }
+
+        const lookup = normalized ? lookupIsd(normalized) : null;
+        if (normalized && lookup && lookup.status !== "INVALID" && lookup.status !== "MANUAL") {
           const verified = await verifyHs(deps.ai, line.description, normalized, { model });
           lineUsages.push(verified.usage);
 
-          if (verified.ok && verified.compatible === false) {
+          if (!verified.ok) {
+            return {
+              analyzed: {
+                ...resolveLine(line, {
+                  index: idx,
+                  hsSource: "DECLARED",
+                  hsCode: line.hsDeclared,
+                  conflict: true,
+                  conflictReason: "Verificación HS no disponible; no se calcula por seguridad",
+                }),
+                hsVerified: false,
+                lineKey: lKey,
+              },
+              usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+            };
+          }
+
+          if (verified.compatible === false) {
             return {
               analyzed: {
                 ...resolveLine(line, {
@@ -297,6 +455,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
                   conflictReason: verified.reason,
                 }),
                 hsVerified: false,
+                lineKey: lKey,
               },
               usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
             };
@@ -309,18 +468,22 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
                 hsSource: "DECLARED",
                 hsCode: line.hsDeclared,
               }),
-              hsVerified: verified.ok ? true : false,
+              hsVerified: true,
+              lineKey: lKey,
             },
             usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
           };
         }
 
         return {
-          analyzed: resolveLine(line, {
-            index: idx,
-            hsSource: "DECLARED",
-            hsCode: line.hsDeclared,
-          }),
+          analyzed: {
+            ...resolveLine(line, {
+              index: idx,
+              hsSource: "DECLARED",
+              hsCode: line.hsDeclared,
+            }),
+            lineKey: lKey,
+          },
           usage: [],
         };
       }
@@ -329,15 +492,34 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
       lineUsages.push(proposed.usage);
       const proposals = proposed.ok ? proposed.proposals : [];
 
-      const rawConfirmation = input.confirmations?.[idx];
+      const rawConfirmation = input.confirmations?.[lKey] ?? input.confirmations?.[idx];
       const confirmedHs = normalizeCoreHs(rawConfirmation);
 
       if (confirmedHs) {
-        if (!confirmedHs.startsWith("27")) {
+        const lookup = lookupIsd(confirmedHs);
+        if (lookup.status !== "INVALID" && lookup.status !== "MANUAL") {
           const verified = await verifyHs(deps.ai, line.description, confirmedHs, { model });
           lineUsages.push(verified.usage);
 
-          if (verified.ok && verified.compatible === false) {
+          if (!verified.ok) {
+            return {
+              analyzed: {
+                ...resolveLine(line, {
+                  index: idx,
+                  hsSource: "PROPOSED_CONFIRMED",
+                  hsCode: confirmedHs,
+                  conflict: true,
+                  conflictReason: "Verificación HS no disponible; no se calcula por seguridad",
+                }),
+                proposals,
+                hsVerified: false,
+                lineKey: lKey,
+              },
+              usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
+            };
+          }
+
+          if (verified.compatible === false) {
             return {
               analyzed: {
                 ...resolveLine(line, {
@@ -349,6 +531,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
                 }),
                 proposals,
                 hsVerified: false,
+                lineKey: lKey,
               },
               usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
             };
@@ -362,7 +545,8 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
                 hsCode: confirmedHs,
               }),
               proposals,
-              hsVerified: verified.ok ? true : false,
+              hsVerified: true,
+              lineKey: lKey,
             },
             usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
           };
@@ -376,6 +560,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
               hsCode: confirmedHs,
             }),
             proposals,
+            lineKey: lKey,
           },
           usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
         };
@@ -390,6 +575,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
               hsCode: proposals[0].hs,
             }),
             proposals,
+            lineKey: lKey,
           },
           usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
         };
@@ -403,6 +589,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
             hsCode: null,
           }),
           proposals: [],
+          lineKey: lKey,
         },
         usage: lineUsages.filter((u): u is AiUsage => Boolean(u)),
       };
@@ -431,7 +618,10 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     isd = {
       ...isd,
       totalIsdUsd: null,
-      blockedReasons: dedupe([...blockIssues.map((b) => b.message), ...isd.blockedReasons]),
+      blockedReasons: dedupeBlockedReasons([
+        ...blockIssues.map((b) => b.message),
+        ...isd.blockedReasons,
+      ]),
     };
   }
 
@@ -443,7 +633,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
         ? {
             bidUsdtColt: deps.prices.belo.bidUsdtColt,
             refRateCopPerUsd: deps.prices.trm.valor,
-            refRateLabel: `TRM vigente ${deps.prices.trm.desde}→${deps.prices.trm.hasta} (Superfinanciera)`,
+            refRateLabel: `TRM diaria vigente ${deps.prices.trm.desde}→${deps.prices.trm.hasta} (Superfinanciera)`,
             asOf: new Date(deps.prices.belo.asOf).toISOString(),
           }
         : undefined;
@@ -465,6 +655,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
   const priceAsOf =
     deps.prices.belo && deps.prices.trm ? new Date(deps.prices.belo.asOf).toISOString() : null;
 
+  const extraIssues = issues.slice(validation.issues.length);
   const expediente = buildExpediente({
     invoice,
     isd,
@@ -473,6 +664,7 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
     daiNumber: input.daiNumber ?? null,
     cambioDeclarationAcknowledged: input.cambioDeclarationAcknowledged ?? false,
     priceAsOf,
+    extraIssues,
   });
 
   const hasConflictLine = lines.some((l) => l.status === "CONFLICTO");
@@ -483,7 +675,10 @@ export async function analyze(deps: AnalyzeDeps, input: AnalyzeInput): Promise<A
         ? "NEEDS_INPUT"
         : "READY";
 
-  const blockedReasons = dedupe([...blockIssues.map((b) => b.message), ...isd.blockedReasons]);
+  const blockedReasons = dedupeBlockedReasons([
+    ...blockIssues.map((b) => b.message),
+    ...isd.blockedReasons,
+  ]);
   const totalUsage = accumulateUsage(usages);
 
   return {

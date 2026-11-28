@@ -5,6 +5,9 @@ export const MOTIVOS_ENVIO: readonly MotivoEnvio[] = ["importacion", "anticipo",
 
 export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
   const validation = checkInvoice(input.invoice);
+  const extraIssues = input.extraIssues ?? [];
+  const allIssues = [...validation.issues, ...extraIssues];
+  const hasBlocking = validation.blocked || allIssues.some((i) => i.severity === "BLOCK");
   const motivo = input.motivo ?? null;
   const dai = input.daiNumber?.trim() ?? "";
   const isdReady = input.isd.totalIsdUsd !== null && input.isd.perLine.length > 0;
@@ -15,14 +18,14 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       id: "factura",
       label: "Factura comercial con NIT/RUC, líneas y total",
       side: "-",
-      state: validation.blocked ? "MISSING" : validation.issues.length > 0 ? "WARN" : "OK",
-      detail: validation.blocked
-        ? validation.issues
+      state: hasBlocking ? "MISSING" : allIssues.length > 0 ? "WARN" : "OK",
+      detail: hasBlocking
+        ? allIssues
             .filter((i) => i.severity === "BLOCK")
             .map((i) => i.message)
             .join("; ")
-        : validation.issues.length > 0
-          ? validation.issues.map((i) => i.message).join("; ")
+        : allIssues.length > 0
+          ? allIssues.map((i) => i.message).join("; ")
           : `Factura ${input.invoice.invoiceNumber} válida (${input.invoice.lines.length} líneas, USD ${input.invoice.totalUsd.toFixed(2)})`,
       source: "Banco Pichincha / SRI (R4)",
     },
@@ -40,31 +43,31 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       id: "dai",
       label: "DAI / DAS / DAE",
       side: "EC",
-      state: dai ? "OK" : motivo === "importacion" ? "MISSING" : "WARN",
+      state: dai ? "OK" : "WARN",
       detail: dai
         ? `Declaración aduanera registrada: ${dai}`
         : motivo === "importacion"
-          ? "Requerida para motivo importación: falta número de DAI/DAS/DAE"
-          : "Requerida si el motivo es importación; pendiente de confirmar",
+          ? "Pendiente: lo aporta tu contador/banco (requerida para importación)"
+          : "Pendiente: lo aporta tu contador/banco (requerida si el motivo es importación)",
       source: "Banco Pichincha FAQ (https://www.pichincha.com/transferencias-internacionales)",
     },
     {
       id: "motivo",
       label: "Motivo de envío (catálogo SRI)",
       side: "EC",
-      state: motivo && MOTIVOS_ENVIO.includes(motivo) ? "OK" : "MISSING",
+      state: motivo && MOTIVOS_ENVIO.includes(motivo) ? "OK" : "WARN",
       detail:
         motivo && MOTIVOS_ENVIO.includes(motivo)
           ? `Motivo seleccionado: ${motivo}`
-          : `Pendiente elegir motivo (${MOTIVOS_ENVIO.join(" | ")})`,
+          : "Pendiente: lo aporta tu contador/banco (opcional elegirlo arriba)",
       source: "Banco Pichincha / catálogo SRI",
     },
     {
       id: "formulario_transferencia",
       label: "Formulario transferencia al exterior",
       side: "EC",
-      state: validation.blocked ? "MISSING" : "OK",
-      detail: validation.blocked
+      state: hasBlocking ? "MISSING" : "OK",
+      detail: hasBlocking
         ? "Plantilla bloqueada hasta corregir inconsistencias de la factura"
         : `Plantilla pre-llenada (simulada) para ${input.invoice.supplierName}`,
       source: "Banco Pichincha (plantilla simulada)",
@@ -76,7 +79,7 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       state: input.isd.totalIsdUsd !== null ? "OK" : "MISSING",
       detail:
         input.isd.totalIsdUsd !== null
-          ? `ISD calculado: USD ${input.isd.totalIsdUsd.toFixed(2)} (exención ${input.isd.exemptionApplied ? "ON — NO VERIFICADO" : "OFF"})`
+          ? `ISD calculado: USD ${input.isd.totalIsdUsd.toFixed(2)} (${input.isd.exemptionApplied ? "con exención — NO VERIFICADO" : "sin exención"})`
           : `SIN FUENTE: conocido USD ${input.isd.knownIsdUsd.toFixed(2)}, máximo si sin resolver USD ${input.isd.maxIfUnresolvedUsd.toFixed(2)}`,
       source: "SRI / Acuerdo MPCEI-2026-0043-A",
     },
@@ -86,8 +89,8 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       side: "CO",
       state: "WARN",
       detail: input.cambioDeclarationAcknowledged
-        ? "Proveedor informado de su obligación cambiaria en Colombia; numeral exacto: confirmar"
-        : "Qué debe hacer el proveedor en Colombia al recibir divisas; numeral exacto: confirmar",
+        ? "Pendiente: lo aporta tu contador/banco — proveedor informado de su obligación cambiaria en Colombia; numeral exacto: confirmar"
+        : "Pendiente: lo aporta tu contador/banco — obligación cambiaria del proveedor en Colombia; numeral exacto: confirmar",
       source: "BanRep / proveedor Colombia",
     },
     {
@@ -97,8 +100,8 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       state: input.invoice.totalUsd >= 5000 ? "WARN" : "OK",
       detail:
         input.invoice.totalUsd >= 5000
-          ? `Monto ≥ USD 5.000 (${input.invoice.totalUsd.toFixed(2)}): banco puede exigir respaldo G-323 de origen de fondos`
-          : `Monto < USD 5.000 (${input.invoice.totalUsd.toFixed(2)}): sin umbral G-323 de referencia`,
+          ? `Monto ≥ USD 5.000 (${input.invoice.totalUsd.toFixed(2)}): posible respaldo G-323 (umbral por confirmar con el banco)`
+          : `Monto < USD 5.000 (${input.invoice.totalUsd.toFixed(2)}): umbral G-323 por confirmar con el banco`,
       source: "Banco Pichincha G-323",
     },
     {
@@ -116,7 +119,7 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
           ? priceAsOf
             ? `Cotización Belo / TRM con marca de tiempo asOf: ${priceAsOf}`
             : "Ruta Belo seleccionada sin marca de tiempo asOf de precio"
-          : "Aplica cuando se selecciona la ruta Belo con cotización en vivo (asOf)",
+          : "Aplica cuando se selecciona la ruta Belo con cotización Belo (en vivo) y TRM diaria (asOf)",
       source: "API pública Belo / TRM Superfinanciera",
     },
   ];

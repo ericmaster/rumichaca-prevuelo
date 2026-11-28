@@ -37,6 +37,8 @@ async function main() {
 
   const detail = [];
   let detectedModel = MODEL ?? "default";
+  let runId = undefined;
+  let httpErrors = 0;
 
   for (const c of cases) {
     const started = Date.now();
@@ -44,16 +46,22 @@ async function main() {
       const res = await fetch(`${BASE_URL}/api/arena/run-one`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id: c.id, ...(MODEL ? { model: MODEL } : {}) }),
+        body: JSON.stringify({
+          id: c.id,
+          ...(MODEL ? { model: MODEL } : {}),
+          ...(runId ? { runId } : {}),
+        }),
         signal: AbortSignal.timeout(CASE_TIMEOUT_MS),
       });
       if (!res.ok) {
+        httpErrors++;
         const text = await res.text();
         detail.push({
           id: c.id,
           kind: c.kind,
           pass: false,
           trapAccepted: false,
+          httpError: true,
           gotStatus: "EXTRACTION_FAILED",
           gotTotalIsdUsd: null,
           reasonIfFail: `HTTP ${res.status}: ${text.slice(0, 200)}`,
@@ -63,14 +71,17 @@ async function main() {
         continue;
       }
       const item = await res.json();
+      if (item && typeof item.runId === "string" && !runId) runId = item.runId;
       if (item && typeof item.model === "string") detectedModel = item.model;
       detail.push(item);
     } catch (err) {
+      httpErrors++;
       detail.push({
         id: c.id,
         kind: c.kind,
         pass: false,
         trapAccepted: false,
+        httpError: true,
         gotStatus: "EXTRACTION_FAILED",
         gotTotalIsdUsd: null,
         reasonIfFail: err instanceof Error ? err.message : String(err),
@@ -93,6 +104,8 @@ async function main() {
 
   const summary = {
     baseUrl: BASE_URL,
+    runId: runId ?? null,
+    httpErrors,
     total: detail.length,
     passed,
     normalTotal: normals.length,
@@ -117,21 +130,18 @@ async function main() {
   );
   console.log(`Guardado en ${outPath}`);
 
+  if (httpErrors > 0 || !runId) {
+    console.warn(
+      `Aviso: corrida incompleta (${httpErrors} error(es) HTTP/red); no se registró en /api/arena/record`,
+    );
+    return;
+  }
+
   try {
     const recRes = await fetch(`${BASE_URL}/api/arena/record`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        model: detectedModel,
-        normalOk: normalPassed,
-        normalTotal: normals.length,
-        trapsAccepted,
-        trapsTotal: traps.length,
-        p50Ms,
-        p95Ms,
-        avgCostUsd: null,
-        source: "script",
-      }),
+      body: JSON.stringify({ runId }),
       signal: AbortSignal.timeout(30_000),
     });
     if (!recRes.ok) {
@@ -142,7 +152,7 @@ async function main() {
     } else {
       const recJson = await recRes.json();
       console.log(
-        `Registrado en ${BASE_URL}/api/arena/record (id=${recJson.id}, persisted=${recJson.persisted})`,
+        `Registrado en ${BASE_URL}/api/arena/record (id=${recJson.id}, source=${recJson.source}, persisted=${recJson.persisted})`,
       );
     }
   } catch (err) {

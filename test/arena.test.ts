@@ -493,6 +493,25 @@ describe("arena v1", () => {
     ]).totalIsdUsd;
     expect(n2?.gold.totalIsdUsd).toBe(n2Expected);
 
+    // Aserciones literales independientes de core/isd para el set fijo (#18)
+    const expectedLiterals: Record<string, { status: string; totalIsdUsd: number | null }> = {
+      n1: { status: "READY", totalIsdUsd: 200 },
+      n2: { status: "READY", totalIsdUsd: 350 },
+      n3: { status: "READY", totalIsdUsd: 100 },
+      n4: { status: "READY", totalIsdUsd: 300 },
+      n5: { status: "READY", totalIsdUsd: 300 },
+      n6: { status: "NEEDS_INPUT", totalIsdUsd: null },
+      n7: { status: "READY", totalIsdUsd: 200 },
+      n8: { status: "READY", totalIsdUsd: 1717.91 },
+      t5: { status: "READY", totalIsdUsd: 350 },
+      t6: { status: "READY", totalIsdUsd: 400 },
+    };
+    for (const [id, exp] of Object.entries(expectedLiterals)) {
+      const c = getArenaCase(id);
+      expect(c?.gold.status).toBe(exp.status);
+      expect(c?.gold.totalIsdUsd).toBe(exp.totalIsdUsd);
+    }
+
     const h1 = await computeArenaSetHash(ARENA_CASES);
     const h2 = await computeArenaSetHash(ARENA_CASES);
     expect(h1).toMatch(/^[0-9a-f]{64}$/);

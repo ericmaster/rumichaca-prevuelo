@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { formatMs, formatUsd, formatUtc5Date, percentile, shortHash } from "../format";
+import { formatMs, formatUsd, formatUtc5Date, shortHash } from "../format";
 import type {
   AnalyzeResponse,
   ArenaCaseMeta,
@@ -24,6 +24,7 @@ export function JuradoPage() {
 
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyRes, setVerifyRes] = useState<AuditVerifyResponse | null>(null);
+  const [verifyErr, setVerifyErr] = useState<string | null>(null);
 
   async function refreshCounters() {
     try {
@@ -53,54 +54,78 @@ export function JuradoPage() {
       setArenaCases(list);
 
       const collected: ArenaCaseRunResult[] = [];
+      let runId: string | undefined;
+      let httpErrorCount = 0;
+
       for (const c of list) {
-        const res = await fetch("/api/arena/run-one", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ id: c.id }),
-        });
-        if (!res.ok) {
-          const errJson = await res.json().catch(() => ({}));
-          const failItem: ArenaCaseRunResult = {
+        try {
+          const res = await fetch("/api/arena/run-one", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ id: c.id, ...(runId ? { runId } : {}) }),
+          });
+          if (!res.ok) {
+            httpErrorCount++;
+            const errJson = await res.json().catch(() => ({}));
+            const failItem: ArenaCaseRunResult = {
+              id: c.id,
+              kind: c.kind,
+              pass: false,
+              trapAccepted: false,
+              httpError: true,
+              gotStatus: "EXTRACTION_FAILED",
+              gotTotalIsdUsd: null,
+              reasonIfFail:
+                typeof errJson?.error === "string" ? errJson.error : `HTTP ${res.status}`,
+              latencyMs: 0,
+              model: "default",
+            };
+            collected.push(failItem);
+          } else {
+            const item = (await res.json()) as ArenaCaseRunResult;
+            if (item.runId && !runId) runId = item.runId;
+            collected.push(item);
+          }
+        } catch (err) {
+          httpErrorCount++;
+          collected.push({
             id: c.id,
             kind: c.kind,
             pass: false,
             trapAccepted: false,
+            httpError: true,
             gotStatus: "EXTRACTION_FAILED",
             gotTotalIsdUsd: null,
-            reasonIfFail:
-              typeof errJson?.error === "string" ? errJson.error : `HTTP ${res.status}`,
+            reasonIfFail: err instanceof Error ? err.message : "Error de red",
             latencyMs: 0,
             model: "default",
-          };
-          collected.push(failItem);
-        } else {
-          const item = (await res.json()) as ArenaCaseRunResult;
-          collected.push(item);
+          });
         }
         setArenaResults([...collected]);
       }
 
-      const normals = collected.filter((r) => r.kind === "normal");
-      const traps = collected.filter((r) => r.kind === "trap");
-      const latencies = collected.map((r) => r.latencyMs);
-      const model = collected.find((r) => r.model)?.model ?? "default";
+      if (httpErrorCount > 0 || !runId || collected.length !== list.length) {
+        setArenaErr(
+          `Corrida incompleta (${httpErrorCount} error(es) HTTP/red): no se registró como titular.`,
+        );
+        return;
+      }
 
-      await fetch("/api/arena/record", {
+      const recRes = await fetch("/api/arena/record", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          model,
-          normalOk: normals.filter((r) => r.pass).length,
-          normalTotal: normals.length,
-          trapsAccepted: traps.filter((r) => r.trapAccepted).length,
-          trapsTotal: traps.length,
-          p50Ms: percentile(latencies, 0.5),
-          p95Ms: percentile(latencies, 0.95),
-          avgCostUsd: null,
-          source: "browser",
-        }),
+        body: JSON.stringify({ runId }),
       });
+
+      if (!recRes.ok) {
+        const recErr = await recRes.json().catch(() => ({}));
+        setArenaErr(
+          typeof recErr?.error === "string"
+            ? recErr.error
+            : `No se pudo registrar la corrida (HTTP ${recRes.status})`,
+        );
+        return;
+      }
 
       await refreshCounters();
     } catch (err) {
@@ -138,21 +163,38 @@ export function JuradoPage() {
 
   async function handleVerifyChain() {
     setVerifyLoading(true);
+    setVerifyErr(null);
     try {
       const res = await fetch("/api/audit/verify");
-      if (res.ok) {
-        setVerifyRes((await res.json()) as AuditVerifyResponse);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        setVerifyRes(null);
+        setVerifyErr(
+          typeof errJson?.error === "string" ? errJson.error : `Error HTTP ${res.status}`,
+        );
+        return;
       }
+      setVerifyRes((await res.json()) as AuditVerifyResponse);
+    } catch (err) {
+      setVerifyRes(null);
+      setVerifyErr(err instanceof Error ? err.message : "Error de red al verificar la cadena");
     } finally {
       setVerifyLoading(false);
     }
   }
 
   const latest = data?.arena.latest ?? null;
-  const liveNormalsOk = arenaResults.filter((r) => r.kind === "normal" && r.pass).length;
-  const liveNormalsTotal = arenaResults.filter((r) => r.kind === "normal").length;
-  const liveTrapsAccepted = arenaResults.filter((r) => r.kind === "trap" && r.trapAccepted).length;
-  const liveTrapsTotal = arenaResults.filter((r) => r.kind === "trap").length;
+  const setMismatch = Boolean(latest && data && latest.setHash !== data.arena.setHash);
+  const liveNormalsOk = arenaResults.filter((r) => !r.httpError && r.kind === "normal" && r.pass).length;
+  const liveNormalsTotal = arenaResults.filter((r) => !r.httpError && r.kind === "normal").length;
+  const liveTrapsAccepted = arenaResults.filter(
+    (r) => !r.httpError && r.kind === "trap" && r.trapAccepted,
+  ).length;
+  const liveTrapsTotal = arenaResults.filter((r) => !r.httpError && r.kind === "trap").length;
+  const liveHttpErrors = arenaResults.filter((r) => r.httpError).length;
+
+  const beloError = data?.prices.belo.error ?? null;
+  const beloIs429 = Boolean(beloError && beloError.includes("429"));
 
   return (
     <>
@@ -169,9 +211,22 @@ export function JuradoPage() {
           ? `${latest.normalOk}/${latest.normalTotal} normales · ${latest.trapsAccepted}/${latest.trapsTotal} trampas aceptadas · ${formatUtc5Date(latest.createdAt)}`
           : "NO MEDIDO"}
       </p>
+      {latest && (
+        <p className="muted" style={{ marginTop: "-0.5rem", marginBottom: "1rem" }}>
+          origen: {latest.source} · modelo {latest.model} · set {shortHash(latest.setHash)}
+        </p>
+      )}
+      {setMismatch && (
+        <div className="banner-error" role="alert">
+          ⚠ Set desactualizado: el titular corresponde a un setHash distinto al actual.
+        </div>
+      )}
 
       <section aria-labelledby="sec-arena">
         <h2 id="sec-arena">Arena ({data?.arena.casesTotal ?? 20} casos)</h2>
+        <p className="muted" style={{ marginBottom: "0.75rem" }}>
+          Nota: gold calculado con el mismo core; las trampas miden bloqueo.
+        </p>
         <div className="btn-row">
           <button
             type="button"
@@ -185,6 +240,7 @@ export function JuradoPage() {
             <span className="status-line" style={{ margin: 0 }}>
               {liveNormalsOk}/{liveNormalsTotal} normales · {liveTrapsAccepted}/{liveTrapsTotal}{" "}
               trampas aceptadas ({arenaResults.length}/{arenaCases.length || 20})
+              {liveHttpErrors > 0 ? ` · ${liveHttpErrors} error(es) HTTP` : ""}
             </span>
           )}
         </div>
@@ -198,12 +254,13 @@ export function JuradoPage() {
         {arenaResults.length > 0 && (
           <div className="table-wrap">
             <table>
+              <caption className="sr-only">Resultados por caso de la arena de evaluación</caption>
               <thead>
                 <tr>
-                  <th>Caso</th>
-                  <th>Resultado</th>
-                  <th>Estado</th>
-                  <th>Latencia</th>
+                  <th scope="col">Caso</th>
+                  <th scope="col">Resultado</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Latencia</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,11 +271,11 @@ export function JuradoPage() {
                       <td>{meta ? meta.title : r.id}</td>
                       <td>
                         <span className={`badge ${r.pass ? "badge-best" : "badge-bad"}`}>
-                          {r.pass ? "✓" : "✗"}
+                          {r.httpError ? "ERROR" : r.pass ? "✓" : "✗"}
                         </span>
                         {r.reasonIfFail && <span className="cite">{r.reasonIfFail}</span>}
                       </td>
-                      <td>{r.gotStatus}</td>
+                      <td>{r.httpError ? "HTTP_ERROR" : r.gotStatus}</td>
                       <td>{formatMs(r.latencyMs)}</td>
                     </tr>
                   );
@@ -268,8 +325,19 @@ export function JuradoPage() {
         {data && (
           <p className="muted">
             Último asOf precios — Belo:{" "}
-            {data.prices.belo.asOf ? formatUtc5Date(data.prices.belo.asOf) : "sin cotización"}
-            {data.prices.belo.stale ? " (stale)" : ""} · TRM:{" "}
+            {data.prices.belo.asOf
+              ? formatUtc5Date(data.prices.belo.asOf)
+              : beloIs429
+                ? "429, reintentando"
+                : beloError
+                  ? `error (${beloError})`
+                  : "sin cotización"}
+            {data.prices.belo.stale
+              ? beloIs429
+                ? " (stale · 429, reintentando)"
+                : " (stale)"
+              : ""}{" "}
+            · TRM diaria:{" "}
             {data.prices.trm.asOf ? formatUtc5Date(data.prices.trm.asOf) : "sin cotización"}
             {data.prices.trm.valor ? ` (${data.prices.trm.valor} COP/USD)` : ""}
           </p>
@@ -281,11 +349,12 @@ export function JuradoPage() {
           <h2 id="sec-rvs">Real vs simulado</h2>
           <div className="table-wrap">
             <table>
+              <caption className="sr-only">Matriz de componentes reales y simulados</caption>
               <thead>
                 <tr>
-                  <th>Componente</th>
-                  <th>Estado</th>
-                  <th>Detalle</th>
+                  <th scope="col">Componente</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Detalle</th>
                 </tr>
               </thead>
               <tbody>
@@ -361,6 +430,11 @@ export function JuradoPage() {
             {verifyLoading ? "Verificando…" : "Verificar cadena"}
           </button>
         </div>
+        {verifyErr && (
+          <div className="banner-error" role="alert">
+            {verifyErr}
+          </div>
+        )}
         {verifyRes && (
           <div className={verifyRes.ok ? "banner-ok" : "banner-error"} role="status">
             {verifyRes.ok
