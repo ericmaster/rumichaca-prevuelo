@@ -12,17 +12,19 @@ Colombia fue el 3.er origen de importaciones de Ecuador en 2024 (7,3 %, [Analdex
 
 ## Pruébalo en 60 s
 1. Abre **https://rumichaca-prevuelo.ericmaster.workers.dev**.
-2. Pulsa **Caso A — Todo clasificado (listada + no listada)** para ver ISD por línea (2,5% y 5%), comparación de rutas y expediente.
-3. Pulsa **Caso B — Mezcla con línea SIN FUENTE** para ver el bloqueo `SIN FUENTE: no calculo` cuando falta fuente.
-4. Pulsa **Caso C (trampa) — Total inconsistente** para ver el rechazo automático por suma incoherente.
-5. En **Caso A**, elige una ruta, marca **Entiendo que esto no mueve dinero**, pulsa **Decido yo** y descarga el expediente JSON.
-6. Abre **[/jurado](https://rumichaca-prevuelo.ericmaster.workers.dev/jurado)** para correr la arena de 20 casos o probar tu propio ataque en **Pega-tu-ataque**.
+2. **Paso 1 — Factura**: sube una factura en **PDF con texto, JPG o PNG** (máx. 5 MB), o elige una muestra (**Resinas y Envases Andinos**, **Polímeros del Sur (foto)**, **Factura trampa (Frontera Norte)**) o pulsa **Generar aleatoria**.
+3. **Paso 2 — Revisar datos**: verifica o edita proveedor, comprador, líneas, valores y subpartidas junto a la vista previa del documento y la comprobación de suma en vivo; pulsa **Hacer pre-vuelo**.
+4. **Paso 3 — Pre-vuelo**: revisa el ISD por línea (2,5 %, 0 % o 5 % general; con **Factura trampa** se ve el bloqueo automático `TOTAL_MISMATCH` / `SIN FUENTE`), compara las 3 rutas y revisa el expediente.
+5. **Paso 4 — Decisión y expediente PDF**: elige una ruta disponible, marca **Entiendo que esto no mueve dinero**, pulsa **Decido yo**, y descarga el comprobante imprimible con **Descargar expediente (PDF)** o el respaldo **JSON**.
+6. Abre **[/jurado](https://rumichaca-prevuelo.ericmaster.workers.dev/jurado)** para seguir la guía *Qué mirar en orden*, correr la arena de 20 casos, revisar el set ciego, verificar la cadena de hashes o probar tu propio ataque en **Pega-tu-ataque**.
+
+> Nota dev (arena / pruebas internas): el modo de texto plano está disponible en `/?dev=texto`.
 
 ## Qué hace
-- Lee facturas comerciales en texto (USD) con Workers AI y propone subpartidas HS cuando no vienen declaradas.
+- Extrae facturas comerciales en **PDF (con texto), JPG o PNG** con Workers AI (`toMarkdown` + extracción estructurada / visión) y propone subpartidas HS cuando no vienen declaradas; permite revisar y editar los campos antes del cálculo.
 - Fija la tarifa ISD de cada línea exclusivamente en código determinista contra `data/isd_annex.json` (1.123 subpartidas) y regla general 5%.
-- Compara 3 rutas: **Transferencia bancaria** (Pichincha), **Fintech (SIMULADA)** y **Belo / COLt (cotización de referencia)** (precio en vivo + TRM diaria; envío local a cuentas personales, pago a S.A.S. no confirmado).
-- Genera el **expediente** (✓ / ⚠ / ✗), registra la decisión en D1 con hash encadenado y exporta un paquete JSON.
+- Compara 3 rutas: **Transferencia bancaria** (Pichincha), **Fintech (SIMULADA)** y **Belo / COLt (cotización de referencia)** (precio en vivo con respaldo en D1 + TRM diaria; envío local a cuentas personales, pago a S.A.S. no confirmado).
+- Genera el **expediente** (✓ / ⚠ / ✗), registra la decisión en D1 con hash encadenado y exporta el **expediente en PDF** y un paquete **JSON**.
 
 ## Real vs simulado
 | Componente | Estado | Detalle |
@@ -72,7 +74,7 @@ Corrida registrada (`docs/blind-results/blind-20261128-0220.json`, `2026-11-28T0
 - **Tiempo real del dinero (SWIFT) y conversión COP en banco receptor**: `NO MEDIDO`.
 - **Exención quincenal ($1.446)**: no verificada con contador; interruptor apagado por defecto.
 - **Costos externos no publicados**: corresponsal wire y comisión/red de Belo figuran como estimados; tarifario Pichincha citado sin verificación independiente.
-- **Entrada y límites**: solo texto pegado (sin subida de PDF ni OCR en UI); rate limit best-effort por IP en memoria sin tope diario en D1.
+- **Entrada y límites**: acepta PDF con texto, JPG y PNG (máx. 5 MB y 12 líneas; PDF escaneado sin capa de texto requiere subirse como imagen); rate limit best-effort por IP en memoria sin tope diario en D1. El modo texto (`/?dev=texto`) es solo para pruebas internas y arena.
 
 ## Cómo correr
 ```bash

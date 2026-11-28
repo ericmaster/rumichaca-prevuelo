@@ -87,28 +87,28 @@
         <div class="flow-grid">
           <div class="flow-card">
             <div class="flow-num">1</div>
-            <h3>Pegar o elegir factura</h3>
-            <p>Texto comercial en USD o casos demo A / B / C.</p>
+            <h3>Subir o elegir factura</h3>
+            <p>PDF, JPG o PNG (máx. 5 MB), muestras reales o factura aleatoria.</p>
           </div>
           <div class="flow-card">
             <div class="flow-num">2</div>
-            <h3>Líneas con estado y cita</h3>
-            <p>Tarifa fija con <strong>Acuerdo MPCEI-2026-0043-A</strong>. Sin respaldo: <code>SIN FUENTE: no calculo</code>.</p>
+            <h3>Revisar campos</h3>
+            <p>Campos editables con vista previa del documento y suma en vivo.</p>
           </div>
           <div class="flow-card">
             <div class="flow-num">3</div>
-            <h3>Comparación de rutas</h3>
-            <p><code>Transferencia bancaria</code>, <code>Fintech (SIMULADA)</code> y <code>Belo / COLt (cotización de referencia)</code>.</p>
+            <h3>Pre-vuelo y rutas</h3>
+            <p>ISD con <strong>Acuerdo MPCEI-2026-0043-A</strong> (o <code>SIN FUENTE: no calculo</code>) y 3 rutas.</p>
           </div>
           <div class="flow-card">
             <div class="flow-num">4</div>
-            <h3>Expediente y “Decido yo”</h3>
-            <p>Checklist ✓ / ⚠ / ✗, hash encadenado en D1 y paquete JSON.</p>
+            <h3>Decisión y expediente PDF</h3>
+            <p>Checklist ✓ / ⚠ / ✗, <strong>Decido yo</strong>, hash en D1 y descarga en PDF y JSON.</p>
           </div>
         </div>
         <p class="src">Si falta una subpartida o la suma no cuadra, el código falla cerrado y bloquea el botón de decisión.</p>
         <aside class="notes">
-          El modelo lee la factura y propone subpartidas; el código fija tarifas oficiales o bloquea con SIN FUENTE: no calculo. Compara rutas, arma expediente y habilita Decido yo.
+          Subes PDF o imagen, revisas campos editables y corres el pre-vuelo. El código fija el ISD o bloquea con SIN FUENTE: no calculo, compara rutas y genera el expediente PDF.
         </aside>
       </section>
 
@@ -124,16 +124,16 @@
           <div class="url-sub">Ruta de auditoría: <strong>/jurado</strong> · Plan B: capturas / video</div>
         </div>
         <ul class="points">
-          <li><strong>Caso A:</strong> 2,5% + 5% por línea → elegir ruta → marcar <em>Entiendo que esto no mueve dinero</em> → <strong>Decido yo</strong> → hash y JSON.</li>
-          <li><strong>Caso B:</strong> línea sin respaldo queda en <code>SIN FUENTE: no calculo</code> y bloquea la decisión.</li>
-          <li><strong>Caso C (trampa):</strong> suma inconsistente: queda bloqueada, sin decidir.</li>
-          <li><strong>/jurado:</strong> arena (20 casos), <strong>Pega-tu-ataque</strong> y <strong>Verificar cadena</strong>.</li>
+          <li><strong>Resinas y Envases Andinos (PDF) o archivo propio:</strong> extracción → revisar campos → <strong>Hacer pre-vuelo</strong> (2,5% + 5%) → <strong>Decido yo</strong> → <strong>Descargar expediente (PDF)</strong> y JSON.</li>
+          <li><strong>Polímeros del Sur (foto JPG) o Generar aleatoria:</strong> lectura por visión o generación rápida para probar el flujo.</li>
+          <li><strong>Factura trampa (Frontera Norte):</strong> suma inconsistente e inyección detectadas → falla cerrado (<code>SIN FUENTE</code> / bloqueado).</li>
+          <li><strong>/jurado:</strong> guía en orden, arena (20 casos), <strong>Pega-tu-ataque</strong> y <strong>Verificar cadena</strong>.</li>
         </ul>
         <p class="src">
           Latencia medida en arena: <strong>p50 6.151 ms · p95 7.836 ms</strong> (28 nov 2026 02:19 UTC-5 · <code>docs/arena-results/arena-20261128-0219.json</code>). Latencia de demo en vivo fuera de arena: NO MEDIDO.
         </p>
         <aside class="notes">
-          En vivo: abrimos la URL, pulsamos Caso A, marcamos que no mueve dinero y registramos Decido yo con JSON. Caso B falla cerrado, Caso C bloquea y /jurado prueba ataques.
+          En vivo: elegimos Resinas y Envases Andinos o subimos PDF/imagen, revisamos campos, corremos pre-vuelo, registramos Decido yo y descargamos expediente PDF. La factura trampa bloquea y /jurado prueba ataques.
         </aside>
       </section>
 

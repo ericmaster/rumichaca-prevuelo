@@ -255,6 +255,44 @@ export function JuradoPage() {
         <span className="badge badge-neutral">Solo lectura · sin login</span>
       </div>
 
+      <section className="domain-block" aria-labelledby="sec-jurado-order">
+        <div className="domain-head">
+          <h2 id="sec-jurado-order">Qué mirar en orden</h2>
+          <a href="/" className="btn btn-secondary btn-sm">
+            Ir al pre-vuelo (/)
+          </a>
+        </div>
+        <ol style={{ margin: "0 0 4px", paddingLeft: "20px", lineHeight: 1.6 }}>
+          <li>
+            <strong>Subir o elegir factura (<code>/</code>):</strong> sube un PDF con texto, JPG o
+            PNG (máx. 5 MB), elige una muestra (<em>Resinas y Envases Andinos</em>,{" "}
+            <em>Polímeros del Sur (foto)</em>, <em>Factura trampa (Frontera Norte)</em>) o pulsa{" "}
+            <strong>Generar aleatoria</strong>.
+          </li>
+          <li>
+            <strong>Revisar datos:</strong> verifica o edita proveedor, comprador, líneas, valores y
+            subpartidas junto a la vista previa del documento y la suma en vivo; pulsa{" "}
+            <strong>Hacer pre-vuelo</strong>.
+          </li>
+          <li>
+            <strong>Pre-vuelo y rutas:</strong> comprueba el ISD fijado por código (
+            <code>Acuerdo MPCEI-2026-0043-A</code> o tarifa general 5{"\u00A0"}%; en la factura trampa
+            se ve el bloqueo <code>TOTAL_MISMATCH</code> / <code>SIN FUENTE</code>), las 3 rutas
+            comparadas y el checklist del expediente.
+          </li>
+          <li>
+            <strong>Decisión y expediente PDF:</strong> elige una ruta disponible, marca{" "}
+            <em>Entiendo que esto no mueve dinero</em>, pulsa <strong>Decido yo</strong> y descarga el{" "}
+            <strong>expediente en PDF</strong> o el respaldo <strong>JSON</strong>.
+          </li>
+          <li>
+            <strong>Auditoría en esta página:</strong> corre o revisa la arena de{" "}
+            {data?.arena.casesTotal ?? 20} casos, el set ciego congelado, prueba un ataque en{" "}
+            <strong>Pega-tu-ataque</strong> y pulsa <strong>Verificar cadena</strong>.
+          </li>
+        </ol>
+      </section>
+
       {loadErr && (
         <div className="banner-error" role="alert">
           {loadErr}
