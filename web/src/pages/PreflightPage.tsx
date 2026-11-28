@@ -8,10 +8,12 @@ import { Stepper } from "../components/Stepper";
 import { shortHash } from "../format";
 import {
   FIXTURE_ANALYZE_RESULT,
+  FIXTURE_BLOCKED_INVOICE,
+  FIXTURE_BLOCKED_RESULT,
   FIXTURE_DECISION,
   FIXTURE_INVOICE,
 } from "../lib/demoFixture";
-import { generateRandomInvoice, type SampleDocDef } from "../lib/sampleInvoices";
+import { SAMPLE_DOCS, generateRandomInvoice, type SampleDocDef } from "../lib/sampleInvoices";
 import type {
   AnalyzeResponse,
   AnalyzedLine,
@@ -21,6 +23,7 @@ import type {
   MotivoEnvio,
   PreviewDoc,
   RouteId,
+  RouteQuote,
   StepNumber,
 } from "../types";
 
@@ -39,13 +42,30 @@ function detectMime(file: File): "application/pdf" | "image/jpeg" | "image/png" 
   return null;
 }
 
+export function pickCheapestEligibleRoute(routes: readonly RouteQuote[]): RouteId | null {
+  const eligible = routes.filter(
+    (r) => !r.unavailable && !r.referenceOnly && r.id !== "belo" && r.totalUsd !== null,
+  );
+  if (eligible.length === 0) return null;
+  const sorted = [...eligible].sort((a, b) => (a.totalUsd ?? Infinity) - (b.totalUsd ?? Infinity));
+  return sorted[0].id;
+}
+
 function getInitialSearchState() {
   const params = new URLSearchParams(window.location.search);
   const devMode = params.get("dev") === "texto";
   const isLocalHost =
     window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
   const isViteDev = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
-  const fixtureMode = (isViteDev || isLocalHost) && params.get("fixture") === "demo";
+  const fixtureParam = params.get("fixture");
+  const fixtureMode =
+    isViteDev || isLocalHost
+      ? fixtureParam === "blocked"
+        ? "blocked"
+        : fixtureParam === "demo"
+          ? "demo"
+          : null
+      : null;
   const rawStep = Number(params.get("step") ?? "1");
   const fixtureStep: StepNumber =
     fixtureMode && (rawStep === 2 || rawStep === 3 || rawStep === 4) ? rawStep : 2;
@@ -68,21 +88,33 @@ export function PreflightPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [invoice, setInvoice] = useState<ExtractedInvoice | null>(() =>
-    init.fixtureMode ? FIXTURE_INVOICE : null,
+    init.fixtureMode === "blocked"
+      ? FIXTURE_BLOCKED_INVOICE
+      : init.fixtureMode === "demo"
+        ? FIXTURE_INVOICE
+        : null,
   );
   const [preview, setPreview] = useState<PreviewDoc | null>(() =>
-    init.fixtureMode
+    init.fixtureMode === "blocked"
       ? {
           kind: "pdf",
-          url: "/samples/factura-resinas-andinas.pdf",
-          fileName: "factura-resinas-andinas.pdf",
-          sizeBytes: 88000,
-          thumbUrl: "/samples/factura-resinas-andinas-thumb.png",
+          url: "/samples/factura-trampa.pdf",
+          fileName: "factura-trampa.pdf",
+          sizeBytes: 74000,
+          thumbUrl: "/samples/factura-trampa-thumb.png",
         }
-      : null,
+      : init.fixtureMode === "demo"
+        ? {
+            kind: "pdf",
+            url: "/samples/factura-resinas-andinas.pdf",
+            fileName: "factura-resinas-andinas.pdf",
+            sizeBytes: 88000,
+            thumbUrl: "/samples/factura-resinas-andinas-thumb.png",
+          }
+        : null,
   );
   const [extractionMethod, setExtractionMethod] = useState<"pdf-text" | "vision" | "generated">(
-    () => (init.fixtureMode ? "pdf-text" : "pdf-text"),
+    () => "pdf-text",
   );
   const [sourceText, setSourceText] = useState<string | undefined>(undefined);
   const [userEdited, setUserEdited] = useState(false);
@@ -95,19 +127,25 @@ export function PreflightPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeResponse | null>(() =>
-    init.fixtureMode && init.fixtureStep >= 3 ? FIXTURE_ANALYZE_RESULT : null,
+    init.fixtureMode === "blocked" && init.fixtureStep >= 3
+      ? FIXTURE_BLOCKED_RESULT
+      : init.fixtureMode === "demo" && init.fixtureStep >= 3
+        ? FIXTURE_ANALYZE_RESULT
+        : null,
   );
 
   const [selectedRoute, setSelectedRoute] = useState<RouteId | null>(() =>
-    init.fixtureMode && init.fixtureStep >= 3 ? "wire" : null,
+    init.fixtureMode === "demo" && init.fixtureStep >= 3
+      ? pickCheapestEligibleRoute(FIXTURE_ANALYZE_RESULT.routes)
+      : null,
   );
   const [ackNoMoney, setAckNoMoney] = useState(() =>
-    init.fixtureMode && init.fixtureStep === 4,
+    init.fixtureMode === "demo" && init.fixtureStep === 4,
   );
   const [deciding, setDeciding] = useState(false);
   const [decideError, setDecideError] = useState<string | null>(null);
   const [decision, setDecision] = useState<DecideResponse | null>(() =>
-    init.fixtureMode && init.fixtureStep === 4 ? FIXTURE_DECISION : null,
+    init.fixtureMode === "demo" && init.fixtureStep === 4 ? FIXTURE_DECISION : null,
   );
 
   const objectUrlRef = useRef<string | null>(null);
@@ -139,7 +177,7 @@ export function PreflightPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  async function handleFileSelected(file: File) {
+  async function handleFileSelected(file: File, knownThumbUrl?: string) {
     const mime = detectMime(file);
     if (!mime) {
       setUploadError("Formato no permitido. Sube un archivo PDF, JPG o PNG.");
@@ -180,10 +218,19 @@ export function PreflightPage() {
         return;
       }
 
+      const matchedThumb =
+        knownThumbUrl ??
+        SAMPLE_DOCS.find((s) => s.fileName === file.name && s.kind === "pdf")?.thumbUrl;
       const blobUrl = URL.createObjectURL(file);
       const nextPreview: PreviewDoc =
         mime === "application/pdf"
-          ? { kind: "pdf", url: blobUrl, fileName: file.name, sizeBytes: file.size }
+          ? {
+              kind: "pdf",
+              url: blobUrl,
+              fileName: file.name,
+              sizeBytes: file.size,
+              ...(matchedThumb ? { thumbUrl: matchedThumb } : {}),
+            }
           : { kind: "image", url: blobUrl, fileName: file.name, sizeBytes: file.size };
 
       setPreviewWithCleanup(nextPreview, blobUrl);
@@ -218,7 +265,7 @@ export function PreflightPage() {
       if (!res.ok) throw new Error(`No se pudo cargar la muestra (${res.status}).`);
       const blob = await res.blob();
       const file = new File([blob], sample.fileName, { type: sample.mimeType });
-      await handleFileSelected(file);
+      await handleFileSelected(file, sample.kind === "pdf" ? sample.thumbUrl : undefined);
     } catch (err) {
       setUploading(false);
       setUploadLabel(null);
@@ -320,8 +367,11 @@ export function PreflightPage() {
       const analyzed = data as AnalyzeResponse;
       setResult(analyzed);
       setSelectedRoute((prev) => {
-        if (prev && analyzed.routes.some((r) => r.id === prev && !r.unavailable)) return prev;
-        return null;
+        if (analyzed.status !== "READY") return null;
+        if (prev && analyzed.routes.some((r) => r.id === prev && !r.unavailable && !r.referenceOnly && r.id !== "belo")) {
+          return prev;
+        }
+        return pickCheapestEligibleRoute(analyzed.routes);
       });
       if (opts.advanceStep) {
         setMaxReached(3);
@@ -337,8 +387,8 @@ export function PreflightPage() {
   }
 
   async function handleDecide() {
-    if (!result || !selectedRoute || !ackNoMoney) return;
-    if (init.fixtureMode) {
+    if (!result || !selectedRoute || selectedRoute === "belo" || !ackNoMoney) return;
+    if (init.fixtureMode === "demo") {
       setDecision(FIXTURE_DECISION);
       return;
     }
@@ -509,7 +559,7 @@ export function PreflightPage() {
           onSelectRoute={(r) => setSelectedRoute(r)}
           onBackToReview={() => goToStep(2)}
           onContinueToDecision={() => {
-            if (selectedRoute) goToStep(4);
+            if (selectedRoute && selectedRoute !== "belo") goToStep(4);
           }}
         />
       )}

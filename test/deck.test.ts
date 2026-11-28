@@ -42,7 +42,7 @@ describe("deck HTML estático (/deck)", () => {
     expect(textOnly).toContain("NO MEDIDO");
 
     expect(textOnly).toContain(
-      "ISD calculado sin exención de $1.446/quincena (no verificado con contador).",
+      "Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.",
     );
     expect(textOnly).toContain(
       "Fintech internacional (SIMULADA): tarifa ilustrativa, no representa una cotización real.",

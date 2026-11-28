@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildExpediente } from "../src/core/expediente";
 import { computeIsd, resolveLine } from "../src/core/isd";
-import { DEMO_1, DEMO_2 } from "../src/fixtures/cases";
+import { DEMO_1, DEMO_2, DEMO_3 } from "../src/fixtures/cases";
 
 function calcFor(invoice: typeof DEMO_1.invoice) {
   return computeIsd(invoice.lines.map((l, index) => resolveLine(l, { index })));
@@ -22,6 +22,30 @@ describe("expediente", () => {
     expect(exp.missing).toContain("calculo_isd");
   });
 
+  it("keeps subpartidas OK when invoice is blocked by TOTAL_MISMATCH and omits amounts in calculo_isd", () => {
+    const baseIsd = calcFor(DEMO_3.invoice);
+    const blockedIsd = {
+      ...baseIsd,
+      totalIsdUsd: null,
+      blockedReasons: ["Total declarado (USD 8.500,00) no coincide con suma de líneas (USD 10.000,00)"],
+    };
+    const exp = buildExpediente({
+      invoice: DEMO_3.invoice,
+      isd: blockedIsd,
+      routeId: "wire",
+    });
+
+    expect(exp.ready).toBe(false);
+    expect(exp.items.find((i) => i.id === "factura")?.state).toBe("MISSING");
+    expect(exp.items.find((i) => i.id === "subpartidas")?.state).toBe("OK");
+    expect(exp.items.find((i) => i.id === "formulario_transferencia")?.state).toBe("MISSING");
+
+    const calcItem = exp.items.find((i) => i.id === "calculo_isd");
+    expect(calcItem?.state).toBe("MISSING");
+    expect(calcItem?.detail.toLowerCase()).not.toContain("conocido");
+    expect(calcItem?.detail).not.toMatch(/USD\s*\d/);
+  });
+
   it("marks DAI and motivo as WARN ('pendiente: lo aporta tu contador/banco') when omitted, keeping ready if ISD OK", () => {
     const exp = buildExpediente({
       invoice: DEMO_1.invoice,
@@ -31,15 +55,18 @@ describe("expediente", () => {
 
     expect(exp.ready).toBe(true);
     expect(exp.missing).toEqual([]);
+    const facturaItem = exp.items.find((i) => i.id === "factura");
     const daiItem = exp.items.find((i) => i.id === "dai");
     const motivoItem = exp.items.find((i) => i.id === "motivo");
     const isdItem = exp.items.find((i) => i.id === "calculo_isd");
     const g323Item = exp.items.find((i) => i.id === "origen_fondos");
 
+    expect(facturaItem?.detail).toContain("USD 10.000,00");
     expect(daiItem?.state).toBe("WARN");
     expect(daiItem?.detail.toLowerCase()).toContain("pendiente: lo aporta tu contador/banco");
     expect(motivoItem?.state).toBe("WARN");
     expect(motivoItem?.detail.toLowerCase()).toContain("pendiente: lo aporta tu contador/banco");
+    expect(isdItem?.detail).toContain("USD 350,00");
     expect(isdItem?.detail).toContain("sin exención");
     expect(g323Item?.detail).toContain("umbral por confirmar");
   });

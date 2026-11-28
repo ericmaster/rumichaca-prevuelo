@@ -92,6 +92,7 @@ export interface IsdComputation {
 export interface RouteQuote {
   id: RouteId;
   label: string;
+  referenceOnly?: boolean;
   unavailable?: boolean;
   unavailableReason?: string;
   feeUsd: number | null;

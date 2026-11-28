@@ -1,13 +1,27 @@
 import tariffsJson from "../../data/tariffs.json";
+import { formatUsd } from "./format";
 import type {
   BeloQuoteInput,
   ComparedRouteQuote,
   CompareRoutesOptions,
+  RouteId,
   RouteQuote,
 } from "./types";
 
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+const ROUTE_TIE_ORDER: Record<RouteId, number> = {
+  wire: 0,
+  fintech: 1,
+  belo: 2,
+};
+
+export function isEligibleBusinessRoute(
+  route: Pick<RouteQuote, "id" | "unavailable" | "referenceOnly">,
+): boolean {
+  return !route.unavailable && !route.referenceOnly && route.id !== "belo";
 }
 
 export function routeWire(amountUsd: number, opts: { corresponsalUsd?: number } = {}): RouteQuote {
@@ -22,7 +36,7 @@ export function routeWire(amountUsd: number, opts: { corresponsalUsd?: number } 
   const notes = [
     corresponsalUsd === 0
       ? "corresponsal: no incluido, el banco lo cobra aparte"
-      : `corresponsal estimado incluido: USD ${corresponsalUsd.toFixed(2)}`,
+      : `corresponsal estimado incluido: ${formatUsd(corresponsalUsd)}`,
     "conversión a COP en el banco del proveedor: no medida",
   ];
 
@@ -67,6 +81,8 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
   const beloSrc = opts?.beloSource ?? "https://api.belo.app/public/price";
   const bid = opts?.bidUsdtColt;
   const ref = opts?.refRateCopPerUsd;
+  const beloLabel = "Belo / COLt (cotización de referencia)";
+  const fixedRefNote = "Cotización de referencia · pago a una S.A.S. no confirmado";
 
   if (
     typeof bid !== "number" ||
@@ -78,7 +94,8 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
   ) {
     return {
       id: "belo",
-      label: "Belo (USDT → COLt / COP)",
+      label: beloLabel,
+      referenceOnly: true,
       unavailable: true,
       unavailableReason: "SIN FUENTE: falta bid USDT/COLt de Belo o tasa de referencia COP/USD",
       feeUsd: null,
@@ -88,7 +105,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
       timeNote: "sin dato público",
       simulated: false,
       sources: [beloSrc],
-      notes: ["sin cotización disponible"],
+      notes: [fixedRefNote, "sin cotización disponible"],
       costBeforeIsdUsd: null,
     };
   }
@@ -96,7 +113,8 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
   if (bid > ref) {
     return {
       id: "belo",
-      label: "Belo (USDT → COLt / COP)",
+      label: beloLabel,
+      referenceOnly: true,
       unavailable: true,
       unavailableReason: "SIN FUENTE: inconsistencia de fuentes (bid Belo supera la TRM diaria)",
       feeUsd: null,
@@ -106,7 +124,7 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
       timeNote: "sin dato público",
       simulated: false,
       sources: [beloSrc],
-      notes: ["inconsistencia de fuentes (bid > TRM): no se cotiza"],
+      notes: [fixedRefNote, "inconsistencia de fuentes (bid > TRM): no se cotiza"],
       costBeforeIsdUsd: null,
     };
   }
@@ -118,7 +136,8 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
 
   return {
     id: "belo",
-    label: "Belo (USDT → COLt / COP)",
+    label: beloLabel,
+    referenceOnly: true,
     feeUsd: 0,
     fxCostUsd,
     corresponsalUsd: 0,
@@ -131,11 +150,19 @@ export function routeBelo(amountUsd: number, opts?: BeloQuoteInput): RouteQuote 
     ],
     asOf,
     notes: [
+      fixedRefNote,
+      "envío local de Belo va a cuentas personales (corporativas solo en EE. UU.); COLt para usuarios de Ecuador no confirmado",
       "supone 1 USD ≈ 1 USDT · estimado: comisión/red no publicada",
-      "cripto no autorizado como medio de pago en Ecuador (BCE); referencia para recepción en COP por el proveedor",
+      "cripto no autorizado como medio de pago en Ecuador (BCE)",
     ],
     costBeforeIsdUsd: fxCostUsd,
   };
+}
+
+function routeRankBucket(r: ComparedRouteQuote): number {
+  if (r.unavailable || r.costBeforeIsdUsd === null) return 2;
+  if (r.referenceOnly || r.id === "belo") return 1;
+  return 0;
 }
 
 export function compareRoutes(
@@ -176,10 +203,14 @@ export function compareRoutes(
   });
 
   compared.sort((a, b) => {
-    if (a.costBeforeIsdUsd === null && b.costBeforeIsdUsd === null) return 0;
-    if (a.costBeforeIsdUsd === null) return 1;
-    if (b.costBeforeIsdUsd === null) return -1;
-    return a.costBeforeIsdUsd - b.costBeforeIsdUsd;
+    const bucketDiff = routeRankBucket(a) - routeRankBucket(b);
+    if (bucketDiff !== 0) return bucketDiff;
+    const costA = a.totalUsd ?? a.costBeforeIsdUsd;
+    const costB = b.totalUsd ?? b.costBeforeIsdUsd;
+    if (costA !== null && costB !== null && costA !== costB) {
+      return costA - costB;
+    }
+    return ROUTE_TIE_ORDER[a.id] - ROUTE_TIE_ORDER[b.id];
   });
 
   return compared;

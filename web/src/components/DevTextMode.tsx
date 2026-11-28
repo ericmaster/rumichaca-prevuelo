@@ -11,8 +11,8 @@ import type {
 
 const ROUTE_SHORT_NAME: Record<RouteId, string> = {
   wire: "Transferencia bancaria",
-  fintech: "Fintech (SIMULADA)",
-  belo: "Belo / COLt",
+  fintech: "Fintech internacional (SIMULADA)",
+  belo: "Belo / COLt (cotización de referencia)",
 };
 
 function lineStatusLabel(line: AnalyzedLine): string {
@@ -160,6 +160,8 @@ export function DevTextMode() {
     Boolean(result?.expediente?.ready) &&
     Boolean(activeRouteObj) &&
     !activeRouteObj?.unavailable &&
+    !activeRouteObj?.referenceOnly &&
+    activeRouteObj?.id !== "belo" &&
     ackNoMoney &&
     !loading &&
     !deciding;

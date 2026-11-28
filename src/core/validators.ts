@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatUsd } from "./format";
 import { normalizeHs } from "./isd";
 import type { Invoice, ValidationIssue, ValidationIssueCode, ValidationResult } from "./types";
 
@@ -105,7 +106,7 @@ export function checkInvoice(inv: Invoice): ValidationResult {
     issues.push({
       code: "TOTAL_MISMATCH",
       severity: "BLOCK",
-      message: `Total declarado (${inv.totalUsd}) no coincide con suma de líneas (${sumLines})`,
+      message: `Total declarado (${formatUsd(inv.totalUsd)}) no coincide con suma de líneas (${formatUsd(sumLines)})`,
     });
   }
 

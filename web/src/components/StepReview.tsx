@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { formatUsd } from "../format";
 import type { ExtractedInvoice, ExtractedInvoiceLine, MotivoEnvio, PreviewDoc } from "../types";
 
@@ -15,6 +16,40 @@ interface StepReviewProps {
   onSubmit: () => void;
 }
 
+function AutosizeTextarea({
+  value,
+  ariaLabel,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  ariaLabel: string;
+  disabled: boolean;
+  onChange: (next: string) => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(40, Math.min(el.scrollHeight, 120))}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      className="autosize-textarea"
+      aria-label={ariaLabel}
+      maxLength={200}
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
 export function StepReview({
   invoice,
   preview,
@@ -28,19 +63,20 @@ export function StepReview({
   onBack,
   onSubmit,
 }: StepReviewProps) {
-  const linesSum = Math.round(
-    invoice.lines.reduce((sum, l) => sum + (Number.isFinite(l.valueUsd) ? l.valueUsd : 0), 0) * 100,
-  ) / 100;
+  const linesSum =
+    Math.round(
+      invoice.lines.reduce((sum, l) => sum + (Number.isFinite(l.valueUsd) ? l.valueUsd : 0), 0) * 100,
+    ) / 100;
   const declaredTotal = invoice.totalUsd ?? 0;
   const diff = Math.round(Math.abs(declaredTotal - linesSum) * 100) / 100;
   const sumMatches = invoice.lines.length > 0 && diff <= 0.01;
 
   const sourceHint =
     extractionMethod === "generated"
-      ? "datos generados (SIMULADA)"
+      ? "Generada para prueba"
       : userEdited
-        ? "editado por ti"
-        : "leído de la factura";
+        ? "Editado por ti"
+        : "Leído de la factura";
 
   function updateLine(idx: number, patch: Partial<ExtractedInvoiceLine>) {
     const nextLines = invoice.lines.map((line, i) => (i === idx ? { ...line, ...patch } : line));
@@ -72,13 +108,9 @@ export function StepReview({
         <div>
           <h1 id="review-title">Revisar datos de la factura</h1>
           <p className="subtitle">
-            Verifica los campos extraídos antes de calcular el ISD y comparar rutas.{" "}
-            <span className="chip chip-sim">{sourceHint}</span>
+            Verifica los campos extraídos antes de calcular el ISD y comparar rutas.
           </p>
         </div>
-        {extractionMethod === "generated" && (
-          <span className="badge badge-sim">SIMULADA</span>
-        )}
       </div>
 
       {error && (
@@ -92,11 +124,11 @@ export function StepReview({
           <div className="panel-head">
             <span className="panel-title">Documento origen</span>
             {preview.kind !== "generated" ? (
-              <span className="muted mono">
+              <span className="muted">
                 {preview.fileName} · {Math.max(1, Math.round(preview.sizeBytes / 1024))} KB
               </span>
             ) : (
-              <span className="badge badge-sim">Hoja simulada</span>
+              <span className="field-tag">Hoja simulada</span>
             )}
           </div>
 
@@ -121,20 +153,38 @@ export function StepReview({
                   />
                 </div>
               ) : (
-                <embed
-                  src={`${preview.url}#toolbar=0&navpanes=0&view=FitH`}
-                  type="application/pdf"
-                  className="preview-pdf"
-                  title={`Vista previa PDF ${preview.fileName}`}
-                />
+                <div className="pdf-file-card">
+                  <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="13" y2="17" />
+                  </svg>
+                  <div className="pdf-file-meta">
+                    <strong>{preview.fileName}</strong>
+                    <span className="muted">
+                      PDF cargado ({Math.max(1, Math.round(preview.sizeBytes / 1024))} KB)
+                    </span>
+                  </div>
+                </div>
               )}
               <a
                 href={preview.url}
                 target="_blank"
                 rel="noreferrer"
-                className="btn btn-ghost btn-sm"
+                className="btn btn-secondary btn-sm"
               >
-                Abrir PDF en pestaña
+                Abrir PDF
               </a>
             </div>
           )}
@@ -155,7 +205,7 @@ export function StepReview({
               <div className="generated-row">
                 <span className="muted">Factura Nro.</span>
                 <strong className="mono">{invoice.number ?? "—"}</strong>
-                <span className="mono muted">
+                <span className="muted">
                   {invoice.date ?? "—"} · {invoice.currency ?? "USD"}
                 </span>
               </div>
@@ -163,13 +213,13 @@ export function StepReview({
                 {invoice.lines.map((l, idx) => (
                   <div key={idx} className="generated-line">
                     <span>{l.description || `Línea ${idx + 1}`}</span>
-                    <span className="mono">{formatUsd(l.valueUsd)}</span>
+                    <span className="amount">{formatUsd(l.valueUsd)}</span>
                   </div>
                 ))}
               </div>
               <div className="generated-total">
                 <span>Total</span>
-                <span className="mono">{formatUsd(invoice.totalUsd)}</span>
+                <span className="amount">{formatUsd(invoice.totalUsd)}</span>
               </div>
             </div>
           )}
@@ -286,7 +336,6 @@ export function StepReview({
               <input
                 id="rev-currency"
                 type="text"
-                className="mono"
                 maxLength={12}
                 value={invoice.currency ?? ""}
                 placeholder="USD"
@@ -312,7 +361,9 @@ export function StepReview({
           </div>
 
           <div className="lines-editor-head">
-            <h2>Líneas de la factura ({invoice.lines.length}/12)</h2>
+            <h2>
+              {invoice.lines.length} {invoice.lines.length === 1 ? "línea" : "líneas"}
+            </h2>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -323,88 +374,110 @@ export function StepReview({
             </button>
           </div>
 
-          <div className="table-wrap">
-            <table className="edit-lines-table">
-              <thead>
-                <tr>
-                  <th scope="col">Descripción</th>
-                  <th scope="col" className="num">Cant.</th>
-                  <th scope="col" className="num">Valor USD</th>
-                  <th scope="col">Subpartida HS (10 dígitos)</th>
-                  <th scope="col" className="num">Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoice.lines.map((line, idx) => (
-                  <tr key={idx}>
-                    <td data-label="Descripción">
-                      <input
-                        type="text"
-                        aria-label={`Descripción línea ${idx + 1}`}
-                        maxLength={200}
-                        value={line.description}
-                        disabled={loading}
-                        onChange={(e) => updateLine(idx, { description: e.target.value })}
-                      />
-                    </td>
-                    <td data-label="Cant." className="num">
-                      <input
-                        type="number"
-                        aria-label={`Cantidad línea ${idx + 1}`}
-                        className="mono num-input"
-                        min={0}
-                        step="any"
-                        value={line.quantity ?? ""}
-                        disabled={loading}
-                        onChange={(e) =>
-                          updateLine(idx, {
-                            quantity: e.target.value === "" ? undefined : Number(e.target.value),
-                          })
-                        }
-                      />
-                    </td>
-                    <td data-label="Valor USD" className="num">
-                      <input
-                        type="number"
-                        aria-label={`Valor USD línea ${idx + 1}`}
-                        className="mono num-input"
-                        min={0}
-                        step="0.01"
-                        value={Number.isFinite(line.valueUsd) ? line.valueUsd : 0}
-                        disabled={loading}
-                        onChange={(e) =>
-                          updateLine(idx, {
-                            valueUsd: e.target.value === "" ? 0 : Number(e.target.value),
-                          })
-                        }
-                      />
-                    </td>
-                    <td data-label="Subpartida HS">
-                      <input
-                        type="text"
-                        aria-label={`Subpartida HS línea ${idx + 1}`}
-                        className="mono"
-                        maxLength={20}
-                        placeholder="Ej. 3902.10.00.00"
-                        value={line.hsDeclared ?? ""}
-                        disabled={loading}
-                        onChange={(e) => updateLine(idx, { hsDeclared: e.target.value })}
-                      />
-                    </td>
-                    <td data-label="Acción" className="num">
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        disabled={loading || invoice.lines.length <= 1}
-                        onClick={() => removeLine(idx)}
-                      >
-                        Quitar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="lines-editor-list">
+            <div className="lines-grid lines-grid-head" aria-hidden="true">
+              <span>Descripción</span>
+              <span className="num">Cant.</span>
+              <span className="num">Valor USD</span>
+              <span>Subpartida HS</span>
+              <span />
+            </div>
+
+            {invoice.lines.map((line, idx) => (
+              <div key={idx} className="lines-grid lines-grid-row">
+                <div className="lines-cell lines-cell-desc">
+                  <label className="mobile-cell-label" htmlFor={`line-desc-${idx}`}>
+                    Descripción
+                  </label>
+                  <AutosizeTextarea
+                    value={line.description}
+                    ariaLabel={`Descripción línea ${idx + 1}`}
+                    disabled={loading}
+                    onChange={(next) => updateLine(idx, { description: next })}
+                  />
+                </div>
+
+                <div className="lines-cell lines-cell-qty">
+                  <label className="mobile-cell-label" htmlFor={`line-qty-${idx}`}>
+                    Cant.
+                  </label>
+                  <input
+                    id={`line-qty-${idx}`}
+                    type="number"
+                    inputMode="decimal"
+                    aria-label={`Cantidad línea ${idx + 1}`}
+                    className="amount num-input"
+                    min={0}
+                    step="any"
+                    value={line.quantity ?? ""}
+                    disabled={loading}
+                    onChange={(e) =>
+                      updateLine(idx, {
+                        quantity: e.target.value === "" ? undefined : Number(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="lines-cell lines-cell-val">
+                  <label className="mobile-cell-label" htmlFor={`line-val-${idx}`}>
+                    Valor USD
+                  </label>
+                  <input
+                    id={`line-val-${idx}`}
+                    type="number"
+                    inputMode="decimal"
+                    aria-label={`Valor USD línea ${idx + 1}`}
+                    className="amount num-input"
+                    min={0}
+                    step="0.01"
+                    value={Number.isFinite(line.valueUsd) ? line.valueUsd : 0}
+                    disabled={loading}
+                    onChange={(e) =>
+                      updateLine(idx, {
+                        valueUsd: e.target.value === "" ? 0 : Number(e.target.value),
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="lines-cell lines-cell-hs">
+                  <label className="mobile-cell-label" htmlFor={`line-hs-${idx}`}>
+                    Subpartida HS
+                  </label>
+                  <input
+                    id={`line-hs-${idx}`}
+                    type="text"
+                    aria-label={`Subpartida HS línea ${idx + 1}`}
+                    className="mono"
+                    maxLength={20}
+                    placeholder="0000.00.00.00"
+                    value={line.hsDeclared ?? ""}
+                    disabled={loading}
+                    onChange={(e) => updateLine(idx, { hsDeclared: e.target.value })}
+                  />
+                </div>
+
+                <div className="lines-cell lines-cell-remove">
+                  <button
+                    type="button"
+                    className="icon-btn-remove"
+                    aria-label="Quitar línea"
+                    title="Quitar línea"
+                    disabled={loading || invoice.lines.length <= 1}
+                    onClick={() => removeLine(idx)}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="3 6 5 6 21 6" />
+                      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                      <path d="M10 11v6" />
+                      <path d="M14 11v6" />
+                      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="totals-check-box">
@@ -413,7 +486,8 @@ export function StepReview({
               <input
                 id="rev-total"
                 type="number"
-                className="mono num-input"
+                inputMode="decimal"
+                className="amount num-input"
                 min={0}
                 step="0.01"
                 value={invoice.totalUsd ?? 0}
@@ -430,12 +504,16 @@ export function StepReview({
             <div className="sum-compare" aria-live="polite">
               <div>
                 <span className="muted">Suma de líneas:</span>{" "}
-                <strong className="mono">{formatUsd(linesSum)}</strong>
+                <strong className="amount">{formatUsd(linesSum)}</strong>
               </div>
               {sumMatches ? (
-                <span className="chip chip-ok">Cuadra con el total declarado</span>
+                <span className="status-inline status-ok">
+                  <span className="status-dot" aria-hidden="true" />
+                  Cuadra con el total declarado
+                </span>
               ) : (
-                <span className="chip chip-block">
+                <span className="status-inline status-block">
+                  <span className="status-dot" aria-hidden="true" />
                   No cuadra (diferencia {formatUsd(diff)}): el pre-vuelo bloqueará
                 </span>
               )}

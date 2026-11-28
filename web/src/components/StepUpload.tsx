@@ -70,7 +70,7 @@ export function StepUpload({
             <div className="upload-loading-head">
               <span className="spinner-ring" aria-hidden="true" />
               <strong>Leyendo factura…</strong>
-              {uploadLabel && <span className="muted mono">{uploadLabel}</span>}
+              {uploadLabel && <span className="muted">{uploadLabel}</span>}
             </div>
             <div className="skeleton-stack" aria-hidden="true">
               <div className="skeleton-line w-60" />
@@ -102,7 +102,7 @@ export function StepUpload({
               PDF con texto, JPG o PNG · máximo 5 MB · solo datos ficticios o de prueba
             </p>
             {pickedMeta && (
-              <p className="dropzone-file mono">
+              <p className="dropzone-file">
                 Último archivo: {pickedMeta.name} ({pickedMeta.sizeKb} KB)
               </p>
             )}
@@ -113,13 +113,6 @@ export function StepUpload({
                 onClick={() => inputRef.current?.click()}
               >
                 Elegir archivo PDF o imagen
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={onGenerateRandom}
-              >
-                Generar factura de ejemplo
               </button>
             </div>
           </div>
@@ -150,7 +143,7 @@ export function StepUpload({
                   className="sample-thumb"
                   loading="lazy"
                 />
-                <span className={`chip ${sample.id === "trampa-pdf" ? "chip-block" : "chip-sim"}`}>
+                <span className={`chip ${sample.id === "trampa-pdf" ? "chip-block" : "chip-neutral"}`}>
                   {sample.tag}
                 </span>
               </div>
@@ -177,6 +170,43 @@ export function StepUpload({
               </div>
             </article>
           ))}
+
+          <article className="sample-card">
+            <div className="sample-thumb-wrap sample-thumb-generated" aria-hidden="true">
+              <svg
+                viewBox="0 0 180 120"
+                className="sample-generated-svg"
+                fill="none"
+              >
+                <rect x="26" y="10" width="128" height="100" rx="6" fill="#FFFFFF" stroke="#DDD6CA" />
+                <rect x="40" y="24" width="60" height="8" rx="3" fill="#1F4D3F" opacity="0.85" />
+                <rect x="40" y="40" width="100" height="5" rx="2.5" fill="#DDD6CA" />
+                <rect x="40" y="51" width="84" height="5" rx="2.5" fill="#DDD6CA" />
+                <line x1="40" y1="66" x2="140" y2="66" stroke="#EFEAE1" />
+                <rect x="40" y="74" width="64" height="5" rx="2.5" fill="#A4532B" opacity="0.55" />
+                <rect x="114" y="74" width="26" height="5" rx="2.5" fill="#1C211F" opacity="0.55" />
+                <rect x="40" y="86" width="54" height="5" rx="2.5" fill="#DDD6CA" />
+                <rect x="114" y="86" width="26" height="5" rx="2.5" fill="#1C211F" opacity="0.55" />
+              </svg>
+              <span className="chip chip-ok">Generada</span>
+            </div>
+            <div className="sample-body">
+              <h3 className="sample-title">Factura aleatoria</h3>
+              <p className="sample-sub">
+                Genera 2–3 líneas ficticias con subpartidas del listado oficial
+              </p>
+              <div className="sample-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={uploading}
+                  onClick={onGenerateRandom}
+                >
+                  Generar aleatoria
+                </button>
+              </div>
+            </div>
+          </article>
         </div>
       </div>
     </section>

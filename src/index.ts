@@ -203,7 +203,8 @@ const REAL_VS_SIMULATED = [
   {
     component: "ISD general 5% y exención 3 SBU ($1.446/quincena)",
     status: "Real (norma) · no verificada con contador",
-    detail: "Normativa SRI 2026; cálculo por defecto sin exención (NO VERIFICADA con contador)",
+    detail:
+      "Normativa SRI 2026; calculado sin exención (caso conservador). La exención de $1.446/quincena (también en Banca Móvil) puede reducirlo; confirmar con banco o contador.",
   },
   {
     component: "Tarifario wire Banco Pichincha (nov-2026)",
@@ -212,10 +213,10 @@ const REAL_VS_SIMULATED = [
       "Tramos con IVA según tarifario citado, no verificado de forma independiente; corresponsal no publicado (estimado)",
   },
   {
-    component: "Precio Belo (USDT/COLt, USD/USDT)",
-    status: "Real, en vivo",
+    component: "Belo / COLt (cotización de referencia)",
+    status: "Real, en vivo (referencia)",
     detail:
-      "API pública Belo con caché 60 s y fallback stale ≤5 min; comisión/red no publicada (estimado)",
+      "API pública Belo (caché 60 s, stale ≤5 min); solo cotización de referencia: envío local a cuentas personales (pago a S.A.S. no confirmado) y COLt para Ecuador no confirmado",
   },
   {
     component: "TRM (COP/USD)",

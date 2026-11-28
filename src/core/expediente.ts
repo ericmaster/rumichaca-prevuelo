@@ -1,3 +1,4 @@
+import { formatDateTimeEs, formatUsd } from "./format";
 import { checkInvoice } from "./validators";
 import type { ExpedienteInput, ExpedienteItem, ExpedienteResult, MotivoEnvio } from "./types";
 
@@ -10,7 +11,17 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
   const hasBlocking = validation.blocked || allIssues.some((i) => i.severity === "BLOCK");
   const motivo = input.motivo ?? null;
   const dai = input.daiNumber?.trim() ?? "";
-  const isdReady = input.isd.totalIsdUsd !== null && input.isd.perLine.length > 0;
+  const allLinesHaveHs =
+    input.isd.perLine.length > 0 &&
+    input.isd.perLine.every(
+      (line) => (line.status === "LISTADA" || line.status === "NO_LISTADA") && line.ratePct !== null,
+    );
+  const lineHsIssues = input.isd.perLine
+    .filter(
+      (line) => !(line.status === "LISTADA" || line.status === "NO_LISTADA") || line.ratePct === null,
+    )
+    .map((line) => line.reason ?? `Línea ${line.index + 1}: ${line.status}`);
+  const isdCalculated = !hasBlocking && input.isd.totalIsdUsd !== null && allLinesHaveHs;
   const priceAsOf = input.priceAsOf?.trim() ?? "";
 
   const items: ExpedienteItem[] = [
@@ -26,18 +37,18 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
             .join("; ")
         : allIssues.length > 0
           ? allIssues.map((i) => i.message).join("; ")
-          : `Factura ${input.invoice.invoiceNumber} válida (${input.invoice.lines.length} líneas, USD ${input.invoice.totalUsd.toFixed(2)})`,
-      source: "Banco Pichincha / SRI (R4)",
+          : `Factura ${input.invoice.invoiceNumber} válida (${input.invoice.lines.length} líneas, ${formatUsd(input.invoice.totalUsd)})`,
+      source: "Banco Pichincha / SRI",
     },
     {
       id: "subpartidas",
       label: "Subpartida por línea",
       side: "EC",
-      state: isdReady ? "OK" : "MISSING",
-      detail: isdReady
+      state: allLinesHaveHs ? "OK" : "MISSING",
+      detail: allLinesHaveHs
         ? `${input.isd.perLine.length} línea(s) con subpartida declarada o confirmada`
-        : input.isd.blockedReasons.join("; ") || "SIN FUENTE: faltan subpartidas por confirmar",
-      source: "Acuerdo MPCEI-2026-0043-A, RO 361 (3-sep-2026)",
+        : lineHsIssues.join("; ") || "SIN FUENTE: faltan subpartidas por confirmar",
+      source: "Acuerdo MPCEI-2026-0043-A, RO 361 (3 sep 2026)",
     },
     {
       id: "dai",
@@ -49,7 +60,7 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
         : motivo === "importacion"
           ? "Pendiente: lo aporta tu contador/banco (requerida para importación)"
           : "Pendiente: lo aporta tu contador/banco (requerida si el motivo es importación)",
-      source: "Banco Pichincha FAQ (https://www.pichincha.com/transferencias-internacionales)",
+      source: "Banco Pichincha FAQ",
     },
     {
       id: "motivo",
@@ -76,11 +87,12 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       id: "calculo_isd",
       label: "Cálculo ISD con fuente",
       side: "EC",
-      state: input.isd.totalIsdUsd !== null ? "OK" : "MISSING",
-      detail:
-        input.isd.totalIsdUsd !== null
-          ? `ISD calculado: USD ${input.isd.totalIsdUsd.toFixed(2)} (${input.isd.exemptionApplied ? "con exención — NO VERIFICADO" : "sin exención"})`
-          : `SIN FUENTE: conocido USD ${input.isd.knownIsdUsd.toFixed(2)}, máximo si sin resolver USD ${input.isd.maxIfUnresolvedUsd.toFixed(2)}`,
+      state: isdCalculated ? "OK" : "MISSING",
+      detail: isdCalculated && input.isd.totalIsdUsd !== null
+        ? `ISD calculado: ${formatUsd(input.isd.totalIsdUsd)} (${input.isd.exemptionApplied ? "con exención — NO VERIFICADO" : "sin exención, caso conservador"})`
+        : hasBlocking
+          ? "Bloqueado hasta corregir la factura (sin cálculo de ISD)"
+          : "SIN FUENTE: faltan subpartidas por confirmar",
       source: "SRI / Acuerdo MPCEI-2026-0043-A",
     },
     {
@@ -97,11 +109,12 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       id: "origen_fondos",
       label: "Origen de fondos (G-323)",
       side: "EC",
-      state: input.invoice.totalUsd >= 5000 ? "WARN" : "OK",
-      detail:
-        input.invoice.totalUsd >= 5000
-          ? `Monto ≥ USD 5.000 (${input.invoice.totalUsd.toFixed(2)}): posible respaldo G-323 (umbral por confirmar con el banco)`
-          : `Monto < USD 5.000 (${input.invoice.totalUsd.toFixed(2)}): umbral G-323 por confirmar con el banco`,
+      state: hasBlocking ? "WARN" : input.invoice.totalUsd >= 5000 ? "WARN" : "OK",
+      detail: hasBlocking
+        ? "Por confirmar con el banco al corregir el total de la factura"
+        : input.invoice.totalUsd >= 5000
+          ? `Monto ≥ USD 5.000,00 (${formatUsd(input.invoice.totalUsd)}): posible respaldo G-323 (umbral por confirmar con el banco)`
+          : `Monto < USD 5.000,00 (${formatUsd(input.invoice.totalUsd)}): umbral G-323 por confirmar con el banco`,
       source: "Banco Pichincha G-323",
     },
     {
@@ -117,15 +130,15 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       detail:
         input.routeId === "belo"
           ? priceAsOf
-            ? `Cotización Belo / TRM con marca de tiempo asOf: ${priceAsOf}`
-            : "Ruta Belo seleccionada sin marca de tiempo asOf de precio"
-          : "Aplica cuando se selecciona la ruta Belo con cotización Belo (en vivo) y TRM diaria (asOf)",
+            ? `Cotización de referencia Belo / TRM con marca de tiempo: ${formatDateTimeEs(priceAsOf)}`
+            : "Cotización de referencia Belo seleccionada sin marca de tiempo asOf"
+          : "Aplica si se consulta la cotización de referencia Belo / TRM diaria",
       source: "API pública Belo / TRM Superfinanciera",
     },
   ];
 
   const missing = items.filter((item) => item.state === "MISSING").map((item) => item.id);
-  const ready = missing.length === 0 && input.isd.totalIsdUsd !== null;
+  const ready = missing.length === 0 && isdCalculated;
 
   return { items, missing, ready };
 }

@@ -91,7 +91,7 @@ describe("pipeline analyze", () => {
     expect(res.asOf.trm?.desde).toBe("2026-11-28");
     expect(res.disclaimers).toContain("Datos simulados; la app no mueve dinero.");
     expect(res.disclaimers).toContain(
-      "Exención quincenal $1.446: NO VERIFICADA; este cálculo es SIN exención.",
+      "Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.",
     );
     expect(res.usage?.totalTokens).toBe(230);
   });
@@ -425,7 +425,7 @@ describe("pipeline analyze", () => {
     expect(res.status).toBe("READY");
     expect(res.isd?.exemptionApplied).toBe(true);
     expect(res.isd?.totalIsdUsd).toBe(299.39);
-    expect(res.disclaimers[1]).toContain("CON exención (supuesto pro rata, no verificado)");
+    expect(res.disclaimers[1]).toContain("Calculado con exención estimada de $1.446/quincena");
   });
 });
 

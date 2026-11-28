@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { compareRoutes, routeBelo, routeFintechSim, routeWire } from "../src/core/routes";
+import {
+  compareRoutes,
+  isEligibleBusinessRoute,
+  routeBelo,
+  routeFintechSim,
+  routeWire,
+} from "../src/core/routes";
 
 describe("routes", () => {
   it("computes wire Pichincha brackets and notes accurately", () => {
@@ -33,10 +39,13 @@ describe("routes", () => {
       asOf: "2026-11-27T19:00:00-05:00",
     });
 
+    expect(b.label).toBe("Belo / COLt (cotización de referencia)");
+    expect(b.referenceOnly).toBe(true);
     expect(b.unavailable).toBeUndefined();
     expect(b.fxCostUsd).not.toBeNull();
     expect(Math.abs((b.fxCostUsd ?? 0) - 163.56)).toBeLessThanOrEqual(0.01);
     expect(b.providerReceives).toEqual({ currency: "COP", amount: 34412400 });
+    expect(b.notes.some((n) => n.includes("Cotización de referencia · pago a una S.A.S. no confirmado"))).toBe(true);
     expect(b.notes.some((n) => n.includes("estimado: comisión/red no publicada"))).toBe(true);
     expect(b.notes.some((n) => n.includes("1 USD ≈ 1 USDT"))).toBe(true);
     expect(b.asOf).toBe("2026-11-27T19:00:00-05:00");
@@ -79,5 +88,20 @@ describe("routes", () => {
       expect(r.totalUsd).toBeNull();
       expect(r.blockedReason).toBeTruthy();
     }
+  });
+
+  it("excludes Belo (referenceOnly) from cheapest ranking even if fxCostUsd is lower than wire", () => {
+    const compared = compareRoutes(10000, 350, {
+      belo: {
+        bidUsdtColt: 3495,
+        refRateCopPerUsd: 3500,
+        asOf: "2026-11-27T19:00:00-05:00",
+      },
+    });
+
+    expect(compared.map((r) => r.id)).toEqual(["wire", "fintech", "belo"]);
+    expect(isEligibleBusinessRoute(compared[0])).toBe(true);
+    expect(isEligibleBusinessRoute(compared[1])).toBe(true);
+    expect(isEligibleBusinessRoute(compared[2])).toBe(false);
   });
 });

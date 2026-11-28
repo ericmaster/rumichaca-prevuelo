@@ -123,6 +123,7 @@ export type RouteId = "wire" | "fintech" | "belo";
 export interface RouteQuote {
   id: RouteId;
   label: string;
+  referenceOnly?: boolean;
   unavailable?: boolean;
   unavailableReason?: string;
   feeUsd: number | null;

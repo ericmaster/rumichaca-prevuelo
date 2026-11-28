@@ -7,10 +7,10 @@ Todo texto visible en app, README, deck, video y entrega debe respetar este glos
 ### Términos obligatorios / permitidos
 - **pre-vuelo**: revisión previa al pago internacional (extraer, clasificar, cotizar, armar expediente).
 - **expediente**: lista de verificación de documentos y requisitos (✓ / ⚠ / ✗) previa al pago.
-- **ruta**: canal de pago comparado (`Transferencia bancaria`, `Fintech (SIMULADA)`, `Belo / COLt`).
+- **ruta**: canal de pago comparado (`Transferencia bancaria`, `Fintech (SIMULADA)`, `Belo / COLt (cotización de referencia)` — envío local a cuentas personales, pago a S.A.S. y COLt para Ecuador no confirmados).
 - **SIN FUENTE**: estado de bloqueo cuando una línea no tiene subpartida verificable (`SIN FUENTE: no calculo`).
 - **"el modelo lee, el código decide"**: principio de arquitectura; el LLM extrae y propone, el código determinista fija tarifas y montos.
-- **"sin exención"**: cálculo por defecto sin aplicar la exención quincenal de USD 1.446.
+- **"sin exención"**: cálculo conservador por defecto sin aplicar la exención quincenal de USD 1.446 (que también aplica por Banca Móvil; solo la exención adicional por motivo requiere agencia).
 - **diferencia vs. 5% plano**: comparación informativa frente a la tarifa general de ISD (nunca "ahorro").
 
 ### Términos prohibidos
@@ -37,7 +37,7 @@ Rumichaca es el pre-vuelo de pagos Ecuador → Colombia donde el modelo lee la f
 | **3. Arena y guardrails en `/jurado`** | 2:10–3:00 | Navegar a `/jurado`: titular `8/8 normales · 0/12 trampas aceptadas`, botón `Correr arena ahora`, sección `Pega-tu-ataque`, tabla `Real vs simulado` y `Verificar cadena`. | Los guardrails se prueban en vivo con ataques reales y trazabilidad verificable. |
 
 ## Frases de caveat idénticas (app, deck, video y entrega)
-- **Sin exención:** `ISD calculado sin exención de $1.446/quincena (no verificado con contador).`
+- **Sin exención:** `Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.`
 - **Fintech simulada:** `Fintech internacional (SIMULADA): tarifa ilustrativa, no representa una cotización real.`
 - **Datos simulados:** `Empresas, NIT/RUC y facturas son datos simulados.`
 - **No mueve dinero:** `Esta aplicación nunca mueve dinero.`

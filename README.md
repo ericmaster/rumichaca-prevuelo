@@ -5,10 +5,10 @@
 Pre-vuelo de pagos internacionales Ecuador → Colombia para pymes importadoras. Demo pública: **https://rumichaca-prevuelo.ericmaster.workers.dev** · Repo: https://github.com/ericmaster/rumichaca-prevuelo
 
 ## Problema
-Colombia es el 3.er origen de importaciones de Ecuador (7,3%): USD 1.949M en 2025 ([Camecol/BCE](https://www.camecol.com/de-interes/informe-camecol-balanza-comercial-ecuador---colombia), [Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)) y USD 1.846,7M en bienes COL→ECU ([Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)). Al pagar una orden de USD 10.000 (USD 6.000 resina + USD 4.000 envases):
+Colombia fue el 3.er origen de importaciones de Ecuador en 2024 (7,3 %, [Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)); en 2025 Ecuador importó USD 1.949M CIF desde Colombia ([Camecol/BCE](https://www.camecol.com/de-interes/informe-camecol-balanza-comercial-ecuador---colombia)) y Colombia exportó USD 1.846,7M FOB a Ecuador ([Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)). Al pagar una orden de USD 10.000 (USD 6.000 resina + USD 4.000 envases):
 - El banco informa la comisión del wire: **$97,96** hasta USD 10.000 + corresponsal aparte ([tarifario Pichincha nov-2026](https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf)).
 - El **ISD** depende de la subpartida exacta de cada línea: 5% general ([SRI](https://srienlinea.ec/tramites-y-servicios/isd)), 2,5% si figura en las 1.014 subpartidas o 0% en 109 del listado oficial ([Acuerdo MPCEI-2026-0043-A, RO 361](https://asobanca.org.ec/wp-content/uploads/2026/09/Acuerdo-ministerial-Nro.-MPCEI-MPCEI-2026-0043-A.pdf)). En el escenario, el ISD es **$350** (o **$500** al 5% plano): 3,6–5,1× la comisión bancaria.
-- En auditorías 2022–2024, el SRI detectó 221 contribuyentes con USD 363M en importaciones sin ISD pagado ([Vistazo, 27-mar-2026](https://www.vistazo.com/actualidad/nacional/2026-03-27-impuesto-salida-divisas-sri-detecta-irregularidades-pide-regularizar-pagos-exterior-EI10812464)).
+- El SRI controla el ISD en importaciones: en auditorías 2022–2024 detectó 221 contribuyentes con USD 363M en valor importado (no impuesto) pagado con créditos desde el exterior sin declarar ISD ([Vistazo, 27-mar-2026](https://www.vistazo.com/actualidad/nacional/2026-03-27-impuesto-salida-divisas-sri-detecta-irregularidades-pide-regularizar-pagos-exterior-EI10812464)).
 
 ## Pruébalo en 60 s
 1. Abre **https://rumichaca-prevuelo.ericmaster.workers.dev**.
@@ -21,22 +21,22 @@ Colombia es el 3.er origen de importaciones de Ecuador (7,3%): USD 1.949M en 202
 ## Qué hace
 - Lee facturas comerciales en texto (USD) con Workers AI y propone subpartidas HS cuando no vienen declaradas.
 - Fija la tarifa ISD de cada línea exclusivamente en código determinista contra `data/isd_annex.json` (1.123 subpartidas) y regla general 5%.
-- Compara 3 rutas: **Transferencia bancaria** (Pichincha), **Fintech (SIMULADA)** y **Belo / COLt** (precio en vivo + TRM diaria).
+- Compara 3 rutas: **Transferencia bancaria** (Pichincha), **Fintech (SIMULADA)** y **Belo / COLt (cotización de referencia)** (precio en vivo + TRM diaria; envío local a cuentas personales, pago a S.A.S. no confirmado).
 - Genera el **expediente** (✓ / ⚠ / ✗), registra la decisión en D1 con hash encadenado y exporta un paquete JSON.
 
 ## Real vs simulado
 | Componente | Estado | Detalle |
 |---|---|---|
 | Listado ISD (1.123 subpartidas) | **Real** | Acuerdo MPCEI-2026-0043-A (RO 361, 3-sep-2026): 1.014 al 2,5%, 109 al 0% |
-| ISD general 5% y exención $1.446 | **Real (norma)** | SRI 2026; **sin exención** por defecto (no verificada con contador) |
+| ISD general 5% y exención $1.446 | **Real (norma)** | SRI 2026; **sin exención** como caso conservador (también por Banca Móvil; puede reducirlo, confirmar con banco/contador) |
 | Tarifario wire Pichincha | **Real (citado)** | Tramos con IVA nov-2026; corresponsal no publicado (estimado) |
-| Precio Belo (USDT/COLt) | **Real, en vivo** | API pública Belo, caché 60 s y respaldo stale ≤5 min; comisión/red estimada |
+| Belo / COLt (cotización de referencia) | **Real, en vivo (referencia)** | API pública Belo (caché 60 s, stale ≤5 min); envío local a cuentas personales (pago a S.A.S. no confirmado) y COLt para Ecuador no confirmado |
 | TRM (COP/USD) | **Real, diaria** | Superfinanciera vía datos.gov.co (`32sa-8pi3`) |
 | Tarifa fintech | **Simulada** | Fórmula ilustrativa (USD 6 + 1,0%) etiquetada `SIMULADA` |
 | Empresas, NIT/RUC y facturas | **Simulado** | Casos ficticios; cero datos personales o bancarios reales |
 | Envío de dinero | **No existe** | Fuera de alcance; la app nunca mueve dinero |
 
-> **Caveat:** ISD calculado **sin exención** de $1.446/quincena (no verificado con contador).
+> **Caveat:** Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.
 
 ## Arquitectura
 ```

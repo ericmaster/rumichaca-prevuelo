@@ -11,33 +11,54 @@ const MONTHS_ES = [
   "oct",
   "nov",
   "dic",
-];
+] as const;
+
+export function formatNumberEs(n: number, decimals = 2): string {
+  const fixed = Math.abs(n).toFixed(decimals);
+  const [intPart, decPart] = fixed.split(".");
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const sign = n < 0 && Number(fixed) > 0 ? "-" : "";
+  return decimals > 0 ? `${sign}${grouped},${decPart}` : `${sign}${grouped}`;
+}
 
 export function formatUsd(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  return `USD ${n.toLocaleString("es-EC", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+  return `USD ${formatNumberEs(n, 2)}`;
 }
 
 export function formatCop(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  return `COP ${Math.round(n).toLocaleString("es-CO")}`;
+  return `COP ${formatNumberEs(Math.round(n), 0)}`;
+}
+
+export function formatPct(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
+  const rounded = Math.round(n * 100) / 100;
+  const str = Number.isInteger(rounded) ? String(rounded) : String(rounded).replace(".", ",");
+  return `${str} %`;
+}
+
+export function formatHs(hs: string | null | undefined): string {
+  if (!hs) return "—";
+  const digits = hs.replace(/[\s.]/g, "");
+  if (/^\d{10}$/.test(digits)) {
+    return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}.${digits.slice(8, 10)}`;
+  }
+  return hs;
 }
 
 export function formatSec(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined || !Number.isFinite(ms)) return "NO MEDIDO";
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return "No medido";
   return `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
 }
 
 export function formatMs(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined || !Number.isFinite(ms)) return "NO MEDIDO";
-  return `${Math.round(ms)} ms`;
+  if (ms === null || ms === undefined || !Number.isFinite(ms)) return "No medido";
+  return `${formatNumberEs(Math.round(ms), 0)} ms`;
 }
 
-export function formatUtc5Date(msOrIso: number | string | null | undefined): string {
-  if (msOrIso === null || msOrIso === undefined) return "NO MEDIDO";
+export function formatDateTimeEs(msOrIso: number | string | null | undefined): string {
+  if (msOrIso === null || msOrIso === undefined) return "—";
   const ms = typeof msOrIso === "number" ? msOrIso : Date.parse(msOrIso);
   if (!Number.isFinite(ms)) return String(msOrIso);
   const shifted = new Date(ms - 5 * 3600_000);
@@ -46,8 +67,23 @@ export function formatUtc5Date(msOrIso: number | string | null | undefined): str
   const year = shifted.getUTCFullYear();
   const hh = String(shifted.getUTCHours()).padStart(2, "0");
   const mm = String(shifted.getUTCMinutes()).padStart(2, "0");
-  return `${day} ${month} ${year} ${hh}:${mm} (UTC-5)`;
+  return `${day} ${month} ${year}, ${hh}:${mm}`;
 }
+
+export function formatDateOnlyEs(isoDate: string | null | undefined): string {
+  if (!isoDate) return "—";
+  const m = isoDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) {
+    const year = m[1];
+    const monthIdx = Number(m[2]) - 1;
+    const day = Number(m[3]);
+    const month = MONTHS_ES[monthIdx] ?? m[2];
+    return `${day} ${month} ${year}`;
+  }
+  return formatDateTimeEs(isoDate);
+}
+
+export const formatUtc5Date = formatDateTimeEs;
 
 export function shortHash(hash: string): string {
   if (hash.length <= 10) return hash;

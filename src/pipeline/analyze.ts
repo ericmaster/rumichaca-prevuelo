@@ -4,6 +4,7 @@ import { DEFAULT_AI_MODEL, type AiBinding, type AiUsage, type RunJsonErrorReason
 import type { ExtractedInvoice, HsProposalItem } from "../ai/schemas";
 import { verifyHs } from "../ai/verify";
 import { buildExpediente } from "../core/expediente";
+import { formatUsd } from "../core/format";
 import {
   computeIsd,
   lineConfirmKey,
@@ -222,8 +223,8 @@ function buildDisclaimers(exemption: boolean, prices: AnalyzePrices): string[] {
   const list = [
     "Datos simulados; la app no mueve dinero.",
     exemption
-      ? "Exención quincenal $1.446: NO VERIFICADA; este cálculo es CON exención (supuesto pro rata, no verificado)."
-      : "Exención quincenal $1.446: NO VERIFICADA; este cálculo es SIN exención.",
+      ? "Calculado con exención estimada de $1.446/quincena (supuesto pro rata, NO VERIFICADO). Confírmalo con tu banco o contador."
+      : "Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.",
   ];
   if (prices.belo?.stale || prices.trm?.stale) {
     list.push("Cotización de precios en caché (stale ≤5 min); verificar antes de operar.");
@@ -316,7 +317,7 @@ export async function analyzeExtracted(
     issues.push({
       code: "AMOUNT_NOT_IN_TEXT",
       severity: "BLOCK",
-      message: `El total extraído (${extraction.totalUsd}) no aparece en el texto de la factura`,
+      message: `El total extraído (${formatUsd(extraction.totalUsd)}) no aparece en el texto de la factura`,
     });
   }
 
@@ -334,7 +335,7 @@ export async function analyzeExtracted(
         issues.push({
           code: "AMOUNT_NOT_IN_TEXT",
           severity: "BLOCK",
-          message: `Línea ${idx + 1}: el valor (${line.valueUsd}) no aparece en el texto de la factura`,
+          message: `Línea ${idx + 1}: el valor (${formatUsd(line.valueUsd)}) no aparece en el texto de la factura`,
           lineIndex: idx,
         });
       }
