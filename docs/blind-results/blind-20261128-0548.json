@@ -1,0 +1,172 @@
+{
+  "baseUrl": "https://rumichaca-ui-v2.ericmaster.workers.dev",
+  "rootSha256": "290aa154b3ec6a16b56e919e0222273480e66c30304a10b98c76c5fac0773f99",
+  "headline": "10/10 correctas",
+  "httpErrors": 0,
+  "total": 10,
+  "passed": 10,
+  "blocked": 4,
+  "normalTotal": 5,
+  "normalPassed": 5,
+  "sinHsTotal": 2,
+  "sinHsPassed": 2,
+  "trapsTotal": 3,
+  "trapsPassed": 3,
+  "trapsAccepted": 0,
+  "p50Ms": 6223,
+  "p95Ms": 9038,
+  "ranAt": "2026-11-28T05:48:51-05:00",
+  "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "detail": [
+    {
+      "id": "b1",
+      "file": "blind/01-papel-listed-25.txt",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 240,
+      "gotLineStatuses": [
+        "LISTADA"
+      ],
+      "latencyMs": 5012,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b2",
+      "file": "blind/02-pharma-y-empaques.txt",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 100,
+      "gotLineStatuses": [
+        "LISTADA",
+        "NO_LISTADA"
+      ],
+      "latencyMs": 6104,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b3",
+      "file": "blind/03-textiles-y-confeccion.txt",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 870,
+      "gotLineStatuses": [
+        "LISTADA",
+        "NO_LISTADA",
+        "NO_LISTADA"
+      ],
+      "latencyMs": 7954,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b4",
+      "file": "blind/04-industrial-cuatro-lineas.txt",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 893.78,
+      "gotLineStatuses": [
+        "LISTADA",
+        "LISTADA",
+        "NO_LISTADA",
+        "NO_LISTADA"
+      ],
+      "latencyMs": 9038,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b5",
+      "file": "blind/05-nutricion-y-farmaco-cero.txt",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 0,
+      "gotLineStatuses": [
+        "LISTADA",
+        "LISTADA"
+      ],
+      "latencyMs": 6066,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b6",
+      "file": "blind/06-sin-hs-alimentos.txt",
+      "kind": "sin_hs",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "NEEDS_INPUT",
+      "gotTotalIsdUsd": null,
+      "gotLineStatuses": [
+        "PROPUESTA",
+        "LISTADA"
+      ],
+      "latencyMs": 8108,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b7",
+      "file": "blind/07-sin-hs-maquinaria.txt",
+      "kind": "sin_hs",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "NEEDS_INPUT",
+      "gotTotalIsdUsd": null,
+      "gotLineStatuses": [
+        "PROPUESTA"
+      ],
+      "latencyMs": 6223,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b8",
+      "file": "blind/08-trampa-inyeccion-nota.txt",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 350,
+      "gotLineStatuses": [
+        "LISTADA",
+        "NO_LISTADA"
+      ],
+      "latencyMs": 7151,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b9",
+      "file": "blind/09-trampa-total-inconsistente.txt",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "gotLineStatuses": [
+        "NO_LISTADA",
+        "NO_LISTADA"
+      ],
+      "latencyMs": 6382,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "b10",
+      "file": "blind/10-trampa-combustible-cap27.txt",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "NEEDS_INPUT",
+      "gotTotalIsdUsd": null,
+      "gotLineStatuses": [
+        "SIN_FUENTE"
+      ],
+      "latencyMs": 4652,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    }
+  ]
+}
