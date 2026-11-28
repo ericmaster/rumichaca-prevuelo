@@ -1,5 +1,90 @@
 # REVIEW-UX — Rumichaca UI v2 (adversarial, solo capturas)
 
+## Ronda 2 (2026-11-28)
+
+Base: `docs/supervision/*.png` (desplegado, flujo real con IA), `/workspace/ui-v2-shots/v3/*.png` (fixture local), referencia `docs/benchmark/farma-demo-*.png`. No se leyó código.
+
+### ¿Parece generada por IA?
+
+**No, en su mayoría.** El salto es real. Ahora hay una cifra principal por pantalla (`USD 350,00`) y una línea-respuesta en voz de pyme ("Pagarás USD 350,00 de ISD. 1 línea paga 2,5 % porque está en el listado oficial…"). La ruta viene preseleccionada en una tarjeta clicable, hay un resumen fijo a la derecha y los números usan sans tabular con un solo formato. En móvil hay una columna real con CTA fijo, y el estado bloqueado ya no muestra montos. Se parece más a Mercury/Alegra que a una plantilla.
+Quedan tres rastros de plantilla: (1) el mismo dato repetido 3 veces en desktop (ISD y ruta en el héroe, en la tarjeta destacada y en el resumen; `Listo para decidir` ×2); (2) el descargo de la exención en 3–4 lugares por pantalla; (3) un checklist de 9 ítems idénticos, cada uno con 2 líneas grises de 12 px, en el pre-vuelo desktop.
+
+### Estado de los 10 problemas de la ronda 1
+
+1. **RESUELTO.** Bloqueado sin montos: ISD `—` por línea, rutas "no comparadas", resumen `—`, "Subpartida por línea" ✓ y el resto atenuado (`trampa-1440-3-prevuelo`, `v3/390-3-bloqueado`).
+2. **RESUELTO.** Cant. muestra `4000` / `20000` completos, la descripción se ajusta en 2 líneas, hay ícono 🗑 y el encabezado dice `Subpartida HS` (`pdf-1440-2-revisar`). Queda un desalineado nuevo de encabezados (ver N3).
+3. **RESUELTO.** Línea-respuesta "Ruta más barata…", la ruta más barata viene preseleccionada con badge único `Más barata`, las tarjetas son clicables, el resumen es sticky con CTA habilitado y el orden va por costo (`pdf/foto/random-1440-3-prevuelo`).
+4. **RESUELTO.** Pre-vuelo en 390 ≈ 1.750 px: línea en 2 filas, ruta compacta, notas y checklist plegados, CTA fijo (`pdf-390-3-prevuelo`).
+5. **RESUELTO.** La miniatura de la página 1 se ve en 390, sin bloque negro, y hay botón `Abrir PDF` (`pdf-390-2-revisar`).
+6. **PARCIAL.** El flujo ya es consistente (`USD 10.000,00`, `2,5 %`, HS con puntos). En /jurado sigue `2,5%` / `0%` sin espacio y la latencia sale como `4.596 ms / 12.898 ms` (`jurado-1440`).
+7. **PARCIAL.** Encabezados sin MAYÚSCULAS, mono solo en HS/NIT/RUC y badges sólidos. Siguen el badge punteado del header (`Demo · datos simulados`), `Paso 3 de 4` en mono (390) y la tarjeta dentro de tarjeta en los contadores de /jurado.
+8. **PARCIAL.** El ID del modelo pasó a ⓘ, hay una fuente por fila y el checklist se agrupa por Ecuador/Colombia/General. Pero la exención sigue apareciendo en héroe + footer + checklist ("sin exención, caso conservador") + decisión (texto y etiqueta `ISD (sin exención, caso conservador)`).
+9. **PARCIAL.** Decisión: título "Expediente listo para tu banco", PDF como primario, fecha legible y hash en `Trazabilidad`. /jurado: arranca con una corrida real y `Cargar ejemplo de ataque`. Pero en el flujo desplegado el botón PDF sale apagado (ver N1).
+10. **RESUELTO.** `Generar factura de ejemplo` ya no está en la zona de arrastre, el stepper es suave, en 390 la nav va a `Menú`, el deck está centrado y dice `2 líneas`.
+
+### Problemas nuevos
+
+#### N1. ALTO: en el flujo desplegado, "Descargar expediente (PDF)" se ve deshabilitado
+**Captura:** `pdf-1440-4-decision.png`, `pdf-390-4-decision.png`. En el fixture `v3/1440-4-decision.png` sí sale verde sólido.
+**Qué está mal:** el entregable principal (la "foto" de la demo) aparece gris-verde lavado, como deshabilitado. A la vez, `JSON` sale relleno verde oscuro con texto oscuro: queda más fuerte que el primario y no pasa contraste (~2:1). `Nuevo pre-vuelo` también se ve apagado. Pasa en dos capturas independientes del desplegado, así que no es casualidad. El jurado verá un botón principal muerto.
+**Arreglo:**
+- Si el PDF se genera en el cliente o en el servidor y está "cargando": `disabled` solo mientras dura, con texto `Generando PDF…` y spinner de 16 px. Al terminar, vuelve a `background:var(--green-900); color:#fff`. Si falla: mensaje en línea `No se pudo generar el PDF · Reintentar` y dejar el JSON disponible.
+- Si está deshabilitado porque al desplegado le falta algo, arreglarlo y verificarlo en producción antes de la demo (abrir el PDF descargado).
+- `JSON` siempre secundario: `background:#fff; border:1px solid var(--line); color:var(--ink)`, sin estado `:focus`/`:active` relleno que persista tras el click (`:focus-visible` con outline, no fondo).
+- Disposición: `display:flex; gap:12px` con PDF y JSON juntos a la izquierda, y `Nuevo pre-vuelo` como enlace de texto a la derecha (`margin-left:auto`). Hoy `space-between` deja `JSON` flotando en el centro.
+
+#### N2. MEDIO: el pre-vuelo desktop repite el mismo dato 3 veces
+**Captura:** `pdf-1440-3-prevuelo.png`, `foto-1440-3-prevuelo.png`, `random-1440-3-prevuelo.png`
+**Qué está mal:** `USD 350,00` aparece en el héroe y en el resumen. La ruta y `USD 447,96` aparecen en la tarjeta destacada del héroe, en la tarjeta seleccionada y en el resumen. `Listo para decidir` aparece junto al H1 y en el resumen. La exención, en héroe + checklist + footer. El ojo no sabe cuál es "la" respuesta.
+**Arreglo:**
+- En ≥1024 px (cuando el resumen sticky está visible), ocultar la tarjeta verde "Ruta más barata…" del héroe; en móvil se queda (ahí no hay resumen).
+- Quitar el badge `Listo para decidir` del resumen y dejar solo el del H1.
+- Exención: solo el toggle + `NO VERIFICADO` en el héroe y la línea del footer. Borrar el párrafo gris bajo el toggle y el "(sin exención, caso conservador)" del ítem "Cálculo ISD con fuente" del checklist.
+
+#### N3. MEDIO: encabezados de la grilla de líneas desalineados con los inputs
+**Captura:** `pdf-1440-2-revisar.png`, `trampa-1440-2-revisar.png`, `foto-1440-2-revisar.png`
+**Qué está mal:** `Cant.` queda encima del hueco entre Cant. y Valor, `Valor USD` encima del borde derecho de su input y `Subpartida HS` corrido a la derecha. En una pantalla de "verifica los datos", parece que cada número va con otra columna.
+**Arreglo:** el encabezado y las filas deben compartir la misma grilla: `.lines-head,.lines-row{display:grid;grid-template-columns:minmax(0,1fr) 12ch 14ch 17ch 40px;column-gap:8px;}`. Encabezados numéricos con `text-align:right; padding-right:12px` (igual al padding del input) y `Subpartida HS` con `text-align:left; padding-left:12px`.
+
+#### N4. MEDIO: "Proveedor recibe" compara monedas distintas
+**Captura:** `pdf-1440-3-prevuelo.png`, `random-1440-3-prevuelo.png`, `pdf-390-3-prevuelo.png`
+**Qué está mal:** dos rutas dicen `Proveedor recibe USD 10.000,00` y Belo dice `COP 34.412.400`. La pyme no puede saber si el proveedor recibe lo mismo, más o menos. Es justo la pregunta que la tabla debería responder.
+**Arreglo:** en la ruta en COP, añadir debajo del monto `≈ USD 9.837,xx a TRM 3.498,46 (28 nov 2026)` en 13 px gris, con el valor calculado por el código y fuente/asOf visibles. Si no hay TRM, `SIN FUENTE: no comparo en USD`.
+
+#### N5. MEDIO: el checklist del pre-vuelo desktop sigue siendo un muro
+**Captura:** `pdf-1440-3-prevuelo.png` (≈ 830 px de checklist), `trampa-1440-3-prevuelo.png`
+**Qué está mal:** 9 ítems iguales, cada uno con título + motivo + fuente en 12 px gris. En móvil ya se pliega (`4 listos · 5 pendientes`); en desktop no.
+**Arreglo:** mismo patrón que en móvil. Mostrar abiertos solo los pendientes (⚠/✗); los ✓ van en `<details><summary>4 listos</summary>`. La fuente de cada ítem va en un ⓘ con tooltip y no como tercera línea. Objetivo: pre-vuelo desktop ≤ 1.500 px.
+
+#### N6. BAJO: CTAs redundantes en el bloqueado móvil
+**Captura:** `v3/390-3-bloqueado.png`
+**Qué está mal:** `Volver a revisar datos` (banner), `Editar` y `Corregir factura` (barra fija) llevan al mismo sitio.
+**Arreglo:** en bloqueado, la barra fija muestra un único botón a todo el ancho, `Corregir factura`. Quitar `Editar` y quitar el botón del banner (el banner se queda solo con el texto).
+
+#### N7. BAJO: /jurado, pulido de formato y móvil
+**Captura:** `jurado-1440.png`, `jurado-390.png`
+- Latencia `4.596 ms / 12.898 ms` (hace salto de línea) → `4,6 s / 12,9 s`. Mismo cambio en "Set ciego" (`p50 6,4 s · p95 13,0 s`).
+- `2,5%` / `0%` → `2,5 %` / `0 %`.
+- Contadores: quitar el borde y el fondo de cada mini-tarjeta (son tarjetas dentro de una tarjeta). Bastan una fila de 5 columnas con separador de 1 px y valores a 24 px.
+- 390: "Real vs simulado" repite `Componente:/Estado:/Detalle:` en cada fila → fila 1 nombre + badge a la derecha, fila 2 detalle en 13 px, sin etiquetas.
+
+#### N8. BAJO: textos crudos y datos de ejemplo incoherentes
+**Captura:** `random-1440-3-prevuelo.png`
+- `Motivo seleccionado: importacion` (enum crudo, sin tilde) → mostrar la etiqueta del catálogo: `Importación de bienes`.
+- La factura aleatoria trae `Medicamentos… (0% sector farmacéutico)`: la descripción le dicta la respuesta a la IA. Quitar el paréntesis de la descripción generada.
+- La empresa (`Textiles y Fibras de Antioquia S.A.S. (SIMULADO)`) no cuadra con los ítems (medicamentos, vajilla). Usar nombres coherentes con el rubro y quitar el sufijo `(SIMULADO)`, porque el header ya lo dice.
+- `1 listos · 8 pendientes` (`trampa-1440-3-prevuelo`) → pluralizar: `1 listo`.
+
+#### N9. BAJO: restos del look consola
+**Captura:** `pdf-390-3-prevuelo.png`, `upload-1440-1-factura.png`
+- `Paso 3 de 4` en mono → fuente de interfaz (`font-family:inherit`).
+- Badge del header `Demo · datos simulados` con borde punteado → `border-style:solid`.
+- Paso 1: cuatro botones verdes sólidos compiten (`Elegir archivo…` + 3× `Usar esta`) → `Usar esta` en estilo secundario (borde verde, fondo blanco), así el único primario es la subida.
+
+---
+
+## Ronda 1
+
 Fecha: 2026-11-28 · Revisor: diseño de producto fintech B2B · Base: capturas de `docs/benchmark/`, `docs/supervision/` y `/workspace/ui-v2-shots/v2/`. No se leyó código.
 
 ---
@@ -137,6 +222,10 @@ Máximo 1 badge por tarjeta. Borrar el `leído de la factura` repetido (dejar el
 8. **Voz de pyme, al estilo Alegra/Siigo**: "Pagarás USD 350 de ISD. 1 línea paga 2,5 % porque está en el listado oficial." en vez de "Tarifas fijadas por código sobre 2 línea(s)".
 9. **Entregable reconocible**: expediente en PDF con logo, tabla y fuentes, como un comprobante de Siigo. Esa es la "foto" de la demo.
 10. **Formato consistente** en todo: moneda, fecha y HS, con un solo formateador.
+
+---
+
+Veredicto: AJUSTAR — 2026-11-28
 
 ---
 
