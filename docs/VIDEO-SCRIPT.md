@@ -5,8 +5,8 @@ Narración en español: 9 beats (`b1`–`b5`, `b6a`, `b6b`, `b7`, `b8`), suma de
 Formato de video v2: captura de app **1920×940** (`--zoom 1.5`) + banda inferior **140 px** (`#111827`) para subtítulos sin tapar la UI → salida final **1920×1080**.
 URL de grabación: `https://rumichaca-prevuelo.ericmaster.workers.dev`
 Cifras medidas el **28 nov 2026 (UTC-5)**:
-- Arena (20 casos): **8/8 normales · 0/12 trampas aceptadas**, **p50 6.151 ms** (p95 7.836 ms), corrida `02:19 UTC-5` (`docs/arena-results/arena-20261128-0219.json`).
-- Set ciego (10 facturas): **10/10 correctas**, **p50 6.621 ms** (p95 10.212 ms), corrida `02:20 UTC-5` (`docs/blind-results/blind-20261128-0220.json`).
+- Arena (20 casos): **8/8 normales · 0/12 trampas aceptadas**, **p50 5.921 ms** (p95 8.070 ms), corrida `14:09 UTC-5` (`docs/arena-results/arena-20261128-1409.json`).
+- Set ciego (10 facturas): **10/10 correctas**, **p50 6.721 ms** (p95 14.749 ms), corrida `14:10 UTC-5` (`docs/blind-results/blind-20261128-1410.json`).
 - Hash raíz SHA-256 (`blind/ROOT.sha256`): `290aa154b3ec6a16b56e919e0222273480e66c30304a10b98c76c5fac0773f99` (`290aa154…773f99`).
 - Costo de IA por consulta: **NO MEDIDO**.
 

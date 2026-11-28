@@ -101,7 +101,7 @@
 - stablecoin.com.ec (el ISD aplica a cualquier canal; blog, pista): https://stablecoin.com.ec/noticias/importadores-ecuador-pagar-proveedores-exterior-dolares
 - Global66, importadores (autopublicidad): https://www.global66.com/co/empresas/industrias/importadores/
 - Mastercard/PCMI/K2, jul-2025: ver §7
-- Corridas: `docs/arena-results/arena-20261128-0219.json`, `docs/blind-results/blind-20261128-0220.json`
+- Corridas: `docs/arena-results/arena-20261128-1409.json`, `docs/blind-results/blind-20261128-1410.json`
 
 ## Parte B — Los conceptos, en cristiano
 
