@@ -81,7 +81,7 @@ export function lookupIsd(hs: string): IsdLookupResult {
     return {
       status: "MANUAL",
       hs: normalized,
-      reason: "combustibles (cap. 27): 0% según SRI, confirmar",
+      reason: "combustibles (cap. 27): 0\u00A0% según SRI, confirmar",
       source: "SRI: combustibles (cap. 27) — confirmar manualmente",
     };
   }
@@ -90,7 +90,7 @@ export function lookupIsd(hs: string): IsdLookupResult {
     status: "NOT_LISTED",
     hs: normalized,
     ratePct: 5,
-    source: "SRI: tarifa general ISD 2026 5% (no figura en el listado)",
+    source: "SRI: tarifa general ISD 2026 5\u00A0% (no figura en el listado)",
   };
 }
 

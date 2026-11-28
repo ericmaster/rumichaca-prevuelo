@@ -268,14 +268,14 @@ export const FIXTURE_BLOCKED_RESULT: AnalyzeResponse = {
     {
       code: "TOTAL_MISMATCH",
       severity: "BLOCK",
-      message: "Total declarado (USD 8.500,00) no coincide con suma de líneas (USD 10.000,00)",
+      message: "Total declarado (USD\u00A08.500,00) no coincide con suma de líneas (USD\u00A010.000,00)",
     },
   ],
   isd: {
     ...FIXTURE_ANALYZE_RESULT.isd!,
     totalIsdUsd: null,
     blockedReasons: [
-      "Total declarado (USD 8.500,00) no coincide con suma de líneas (USD 10.000,00)",
+      "Total declarado (USD\u00A08.500,00) no coincide con suma de líneas (USD\u00A010.000,00)",
     ],
   },
   routes: FIXTURE_ANALYZE_RESULT.routes.map((r) => ({
@@ -291,7 +291,7 @@ export const FIXTURE_BLOCKED_RESULT: AnalyzeResponse = {
         label: "Factura comercial con NIT/RUC, líneas y total",
         side: "-",
         state: "MISSING",
-        detail: "Total declarado (USD 8.500,00) no coincide con suma de líneas (USD 10.000,00)",
+        detail: "Total declarado (USD\u00A08.500,00) no coincide con suma de líneas (USD\u00A010.000,00)",
         source: "Banco Pichincha / SRI",
       },
       {
@@ -363,7 +363,7 @@ export const FIXTURE_BLOCKED_RESULT: AnalyzeResponse = {
     ready: false,
   },
   blockedReasons: [
-    "Total declarado (USD 8.500,00) no coincide con suma de líneas (USD 10.000,00)",
+    "Total declarado (USD\u00A08.500,00) no coincide con suma de líneas (USD\u00A010.000,00)",
   ],
 };
 

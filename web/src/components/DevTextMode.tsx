@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { formatCop, formatSec, formatUsd, secondsAgo, shortHash } from "../format";
+import { formatCop, formatPct, formatSec, formatUsd, secondsAgo, shortHash } from "../format";
 import type {
   AnalyzeResponse,
   AnalyzedLine,
@@ -16,8 +16,8 @@ const ROUTE_SHORT_NAME: Record<RouteId, string> = {
 };
 
 function lineStatusLabel(line: AnalyzedLine): string {
-  if (line.status === "LISTADA") return `LISTADA ${line.ratePct ?? ""}%`.trim();
-  if (line.status === "NO_LISTADA") return "NO LISTADA 5%";
+  if (line.status === "LISTADA") return `LISTADA ${formatPct(line.ratePct)}`.trim();
+  if (line.status === "NO_LISTADA") return "NO LISTADA 5\u00A0%";
   if (line.status === "PROPUESTA") return "PROPUESTA — confirma";
   if (line.status === "CONFLICTO") return "CONFLICTO";
   return "SIN FUENTE: no calculo";

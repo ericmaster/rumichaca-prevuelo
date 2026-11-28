@@ -27,7 +27,7 @@ describe("expediente", () => {
     const blockedIsd = {
       ...baseIsd,
       totalIsdUsd: null,
-      blockedReasons: ["Total declarado (USD 8.500,00) no coincide con suma de líneas (USD 10.000,00)"],
+      blockedReasons: ["Total declarado (USD\u00A08.500,00) no coincide con suma de líneas (USD\u00A010.000,00)"],
     };
     const exp = buildExpediente({
       invoice: DEMO_3.invoice,

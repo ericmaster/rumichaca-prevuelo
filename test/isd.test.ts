@@ -40,7 +40,7 @@ describe("isd annex & lookup", () => {
       status: "NOT_LISTED",
       hs: "3923300000",
       ratePct: 5,
-      source: "SRI: tarifa general ISD 2026 5% (no figura en el listado)",
+      source: "SRI: tarifa general ISD 2026 5\u00A0% (no figura en el listado)",
     });
 
     const pharma = lookupIsd("3004101000");
@@ -55,7 +55,7 @@ describe("isd annex & lookup", () => {
     const fuel = lookupIsd("2710121000");
     expect(fuel.status).toBe("MANUAL");
     if (fuel.status === "MANUAL") {
-      expect(fuel.reason).toBe("combustibles (cap. 27): 0% según SRI, confirmar");
+      expect(fuel.reason).toBe("combustibles (cap. 27): 0\u00A0% según SRI, confirmar");
     }
 
     const fuelListed = lookupIsd("2712200000");

@@ -119,8 +119,8 @@ export function buildExpediente(input: ExpedienteInput): ExpedienteResult {
       detail: hasBlocking
         ? "Por confirmar con el banco al corregir el total de la factura"
         : input.invoice.totalUsd >= 5000
-          ? `Monto ≥ USD 5.000,00 (${formatUsd(input.invoice.totalUsd)}): posible respaldo G-323 (umbral por confirmar con el banco)`
-          : `Monto < USD 5.000,00 (${formatUsd(input.invoice.totalUsd)}): umbral G-323 por confirmar con el banco`,
+          ? `Monto ≥ USD\u00A05.000,00 (${formatUsd(input.invoice.totalUsd)}): posible respaldo G-323 (umbral por confirmar con el banco)`
+          : `Monto < USD\u00A05.000,00 (${formatUsd(input.invoice.totalUsd)}): umbral G-323 por confirmar con el banco`,
       source: "Banco Pichincha G-323",
     },
     {
