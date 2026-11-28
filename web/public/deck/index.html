@@ -129,7 +129,7 @@
           <li><strong>/jurado:</strong> arena (20 casos), <strong>Pega-tu-ataque</strong> y <strong>Verificar cadena</strong>.</li>
         </ul>
         <p class="src">
-          Latencia medida en arena: <strong>p50 5.985 ms · p95 8.083 ms</strong> (27 nov 2026 20:55 UTC-5 · <code>docs/arena-results/arena-20261127-2055.json</code>). Latencia de demo en vivo fuera de arena: NO MEDIDO.
+          Latencia medida en arena: <strong>p50 6.151 ms · p95 7.836 ms</strong> (28 nov 2026 02:19 UTC-5 · <code>docs/arena-results/arena-20261128-0219.json</code>). Latencia de demo en vivo fuera de arena: NO MEDIDO.
         </p>
         <aside class="notes">
           En vivo: abrimos la URL, pulsamos Caso A, marcamos que no mueve dinero y registramos Decido yo con JSON. Caso B falla cerrado, Caso C bloquea y /jurado prueba ataques.
@@ -180,7 +180,7 @@
           <span class="badge">Demo · datos simulados</span>
         </div>
         <h2 class="msg"><strong>8/8 normales · 0/12 trampas aceptadas</strong></h2>
-        <p class="sub-note">Arena (27 nov 2026 20:55 UTC-5 · p50 5.985 ms · p95 8.083 ms): gold calculado con el mismo core; las trampas miden bloqueo.</p>
+        <p class="sub-note">Arena (28 nov 2026 02:19 UTC-5 · p50 6.151 ms · p95 7.836 ms): gold calculado con el mismo core; las trampas miden bloqueo.</p>
         <div class="two-col">
           <div class="panel">
             <h3>Guardrails (código, no prompt)</h3>
@@ -191,13 +191,13 @@
           </div>
           <div class="panel">
             <h3>Set ciego congelado (10 facturas)</h3>
-            <p class="blind-status">Resultado en producción: <strong>NO MEDIDO</strong></p>
+            <p class="blind-status">Resultado en producción: <strong>10/10 correctas</strong> · 28 nov 2026 02:20 UTC-5 · p50 6.621 ms · p95 10.212 ms</p>
             <p class="src">Hash raíz SHA-256 publicado antes de correrlo (<code>blind/ROOT.sha256</code>):</p>
             <p class="hash-mono">290aa154b3ec6a16b56e919e0222273480e66c30304a10b98c76c5fac0773f99</p>
           </div>
         </div>
         <aside class="notes">
-          Guardrails en código: subpartida literal, capítulos válidos, coherencia y tope de doce líneas. Arena: ocho de ocho normales y cero trampas aceptadas. Set ciego con hash: resultado NO MEDIDO.
+          Guardrails en código: subpartida literal, capítulos válidos, coherencia y tope de doce líneas. Arena: ocho de ocho normales y cero trampas aceptadas (28 nov, p50 6.151 ms). Set ciego: diez de diez correctas (28 nov 2026 02:20 UTC-5, p50 6.621 ms).
         </aside>
       </section>
 

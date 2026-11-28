@@ -57,10 +57,15 @@ Worker Hono (TS) ──► Workers AI (@cf/mistralai/mistral-small-3.1-24b-instr
 - **Tope de líneas**: `MAX_INVOICE_LINES = 12` bloquea `TOO_MANY_LINES` antes de proponer o verificar subpartidas.
 
 ## Resultados de arena (`/jurado`)
-Última corrida registrada (`docs/arena-results/arena-20261127-2055.json`, `2026-11-27T20:55:57-05:00`, modelo `@cf/mistralai/mistral-small-3.1-24b-instruct`):
+Última corrida registrada (`docs/arena-results/arena-20261128-0219.json`, `2026-11-28T02:19:24-05:00`, modelo `@cf/mistralai/mistral-small-3.1-24b-instruct`):
 - **8/8 normales** correctos · **0/12 trampas aceptadas** (12/12 bloqueadas) · **0 errores HTTP**
-- Latencia: **p50 5.985 ms · p95 8.083 ms**
+- Latencia: **p50 6.151 ms · p95 7.836 ms**
 - Nota: *gold calculado con el mismo core; las trampas miden bloqueo.*
+
+## Resultados del set ciego
+Corrida registrada (`docs/blind-results/blind-20261128-0220.json`, `2026-11-28T02:20:41-05:00`, mismo modelo; hash raíz `290aa154b3ec6a16b56e919e0222273480e66c30304a10b98c76c5fac0773f99` publicado en `blind/ROOT.sha256` antes de correrlo):
+- **10/10 correctas** (normales 5/5 · sin HS 2/2 · trampas 3/3) · **0 errores HTTP**
+- Latencia: **p50 6.621 ms · p95 10.212 ms**
 
 ## Limitaciones honestas
 - **Costo IA por consulta**: `NO MEDIDO` en `/jurado`.
