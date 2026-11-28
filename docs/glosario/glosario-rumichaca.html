@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Glosario Rumichaca — el dominio detrás del pre-vuelo de pago Colombia↔Ecuador</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 14.5mm 15mm 15.5mm 15mm;
+      @top-left {
+        content: "Glosario Rumichaca · Pre-vuelo CO↔EC";
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #6B7280;
+      }
+      @top-right {
+        content: string(sec-title);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #2A6F6B;
+        font-weight: 600;
+      }
+      @bottom-left {
+        content: "Verificado: 28-nov-2026 · ⚠ marca lo incierto";
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #6B7280;
+      }
+      @bottom-right {
+        content: "Pág. " counter(page) " de " counter(pages);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #14213D;
+        font-weight: 600;
+      }
+    }
+
+    @page :first {
+      @top-left { content: none; }
+      @top-right { content: none; }
+      @bottom-left { content: none; }
+      @bottom-right { content: none; }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+      color: #14213D;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 9.6pt;
+      line-height: 1.4;
+    }
+
+    h1, h2, h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      color: #14213D;
+      margin: 0;
+    }
+
+    a {
+      color: #2A6F6B;
+      text-decoration: none;
+      word-break: break-all;
+    }
+
+    /* Portada */
+    .cover-page {
+      page-break-after: always;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 256mm;
+      padding-top: 8mm;
+    }
+
+    .cover-kicker {
+      font-size: 8.5pt;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: #C8553D;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .cover-title {
+      font-size: 25pt;
+      line-height: 1.18;
+      color: #14213D;
+      margin-bottom: 14px;
+    }
+
+    .cover-subtitle {
+      font-size: 11.5pt;
+      line-height: 1.45;
+      color: #374151;
+      max-width: 92%;
+      margin-bottom: 18px;
+    }
+
+    .cover-rule {
+      width: 68px;
+      height: 3.5px;
+      background: #C8553D;
+      margin: 14px 0 18px 0;
+    }
+
+    .cover-meta {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 9.2pt;
+      color: #374151;
+      border-top: 1px solid #E4E1DA;
+      border-bottom: 1px solid #E4E1DA;
+      padding: 9px 0;
+      margin-bottom: 20px;
+    }
+
+    .cover-meta strong {
+      color: #14213D;
+    }
+
+    .demo-box {
+      background: #FBFAF7;
+      border: 1px solid #E4E1DA;
+      border-left: 3.5px solid #2A6F6B;
+      border-radius: 4px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+
+    .demo-box h3 {
+      font-size: 10.5pt;
+      color: #2A6F6B;
+      margin-bottom: 6px;
+    }
+
+    .demo-box p {
+      margin: 0 0 5px 0;
+      font-size: 9.2pt;
+    }
+
+    .demo-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .how-to-read {
+      background: #FBFAF7;
+      border: 1px solid #E4E1DA;
+      border-radius: 4px;
+      padding: 12px 14px;
+    }
+
+    .how-to-read h2 {
+      font-size: 12pt;
+      color: #14213D;
+      margin-bottom: 7px;
+      border-bottom: 1px solid #E4E1DA;
+      padding-bottom: 4px;
+    }
+
+    .how-to-read p {
+      margin: 0 0 5px 0;
+      font-size: 9.2pt;
+    }
+
+    .how-to-read p:last-child {
+      margin-bottom: 0;
+    }
+
+    .cover-footer {
+      font-size: 8.5pt;
+      color: #6B7280;
+      border-top: 1px solid #E4E1DA;
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Badges */
+    .badge-ok {
+      display: inline-block;
+      background: #E6F4F1;
+      color: #1D4E4B;
+      border: 1px solid #B7DDD6;
+      border-radius: 3px;
+      padding: 0.5px 5px;
+      font-size: 8pt;
+      font-weight: 600;
+    }
+
+    .badge-warn {
+      display: inline-block;
+      background: #FEF3C7;
+      color: #78350F;
+      border: 1px solid #F59E0B;
+      border-radius: 3px;
+      padding: 0.5px 4px;
+      font-size: 7.6pt;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* Página del flujo */
+    .flow-page {
+      page-break-after: always;
+    }
+
+    .flow-header {
+      string-set: sec-title "Flujo punta a punta";
+      margin-bottom: 8px;
+    }
+
+    .flow-header h2 {
+      font-size: 14.5pt;
+      color: #14213D;
+      border-bottom: 2px solid #C8553D;
+      padding-bottom: 4px;
+      margin-bottom: 4px;
+    }
+
+    .flow-header p {
+      margin: 0;
+      font-size: 8.8pt;
+      color: #4B5563;
+    }
+
+    .svg-wrap {
+      border: 1px solid #E4E1DA;
+      background: #FBFAF7;
+      border-radius: 4px;
+      padding: 6px;
+      margin-bottom: 8px;
+    }
+
+    .flow-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8pt;
+      line-height: 1.3;
+    }
+
+    .flow-table th {
+      background: #14213D;
+      color: #FFFFFF;
+      text-align: left;
+      padding: 4px 6px;
+      font-weight: 600;
+    }
+
+    .flow-table td {
+      border: 1px solid #E4E1DA;
+      padding: 3.5px 6px;
+      vertical-align: top;
+    }
+
+    .flow-table tr:nth-child(even) td {
+      background: #FBFAF7;
+    }
+
+    /* Secciones de fichas */
+    .section-header {
+      string-set: sec-title attr(data-sec);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid #C8553D;
+      padding-bottom: 3px;
+      margin: 9px 0 6px 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+
+    .section-header.teal {
+      border-bottom-color: #2A6F6B;
+    }
+
+    .section-header .sec-icon {
+      font-size: 13pt;
+      line-height: 1;
+    }
+
+    .section-header h2 {
+      font-size: 13pt;
+      color: #14213D;
+    }
+
+    .section-header.teal h2 {
+      color: #2A6F6B;
+    }
+
+    .section-count {
+      margin-left: auto;
+      font-size: 8pt;
+      color: #6B7280;
+      font-weight: 600;
+    }
+
+    .terms-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5.5px;
+      margin-bottom: 6px;
+    }
+
+    .term {
+      background: #FBFAF7;
+      border: 1px solid #E4E1DA;
+      border-radius: 4px;
+      padding: 5px 7px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+    }
+
+    .term-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid #ECE9E2;
+      padding-bottom: 2.5px;
+    }
+
+    .term-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 9.8pt;
+      font-weight: 700;
+      color: #14213D;
+    }
+
+    .term-alias {
+      font-size: 7.6pt;
+      color: #6B7280;
+      font-weight: 500;
+    }
+
+    .term-body p {
+      margin: 0 0 2.5px 0;
+      font-size: 8.4pt;
+      line-height: 1.32;
+    }
+
+    .term-example {
+      background: #FFFFFF;
+      border-left: 2.5px solid #2A6F6B;
+      padding: 3px 5.5px;
+      font-size: 8pt;
+      line-height: 1.28;
+      color: #1F2937;
+    }
+
+    .term-demo {
+      font-size: 8pt;
+      line-height: 1.28;
+      color: #374151;
+    }
+
+    .term-demo strong {
+      color: #C8553D;
+    }
+
+    .term-source {
+      font-size: 7.4pt;
+      line-height: 1.25;
+      color: #4B5563;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+
+    /* Última página: No verificado + Índice */
+    .end-page {
+      page-break-before: always;
+      string-set: sec-title "No verificado e índice";
+    }
+
+    .unverified-box {
+      background: #FEF9E7;
+      border: 1px solid #F59E0B;
+      border-left: 4px solid #C8553D;
+      border-radius: 4px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .unverified-box h2 {
+      font-size: 13pt;
+      color: #78350F;
+      margin-bottom: 6px;
+    }
+
+    .unverified-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 8.6pt;
+      line-height: 1.38;
+    }
+
+    .unverified-list li {
+      margin-bottom: 4px;
+    }
+
+    .index-box {
+      border-top: 2px solid #14213D;
+      padding-top: 8px;
+    }
+
+    .index-box h2 {
+      font-size: 12.5pt;
+      margin-bottom: 6px;
+    }
+
+    .index-cols {
+      columns: 3;
+      column-gap: 14px;
+      font-size: 8pt;
+      line-height: 1.45;
+      color: #1F2937;
+    }
+
+    .index-cols div {
+      break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. PORTADA + CÓMO LEER -->
+  <section class="cover-page">
+    <div>
+      <div class="cover-kicker">Documentación de dominio · Proyecto Rumichaca</div>
+      <h1 class="cover-title">Glosario Rumichaca — el dominio detrás del pre-vuelo de pago Colombia↔Ecuador</h1>
+      <p class="cover-subtitle">
+        Guía práctica de comercio exterior, impuestos, pagos internacionales y contabilidad básica para entender qué pasa antes, durante y después de pagar a un proveedor colombiano desde Ecuador.
+      </p>
+      <div class="cover-rule"></div>
+
+      <div class="cover-meta">
+        <span><strong>Fecha:</strong> 28 nov 2026</span>
+        <span><strong>Audiencia:</strong> Eric (ingeniería de software)</span>
+        <span><strong>Alcance:</strong> 62 fichas en 5 temas</span>
+        <span><strong>Estado:</strong> Hecho para Eric; verificado el 28-nov-2026; ⚠ marca lo incierto</span>
+      </div>
+
+      <div class="demo-box">
+        <h3>Escenario base de los ejemplos (el demo de Rumichaca)</h3>
+        <p><strong>Operación simulada:</strong> Plásticos Andinos Cía. Ltda. (Quito, Ecuador) compra a Insumos del Pacífico S.A.S. (Cali, Colombia) por <strong>USD 10.000</strong>: USD 6.000 de resina de polipropileno (subpartida listada, ISD 2,5% = $150) + USD 4.000 de envases plásticos (subpartida no listada, ISD 5% = $200).</p>
+        <p><strong>Cifras de referencia:</strong> ISD total = <strong>$350</strong> (si todo fuera 5%, serían $500 en el peor caso). Wire Banco Pichincha (tramo ≤$10.000): <strong>$97,96</strong> IVA incluido + corresponsal aparte. Ruta Belo/COLt (28-nov, valores que cambian cada minuto): bid USDT→COLt 3.441,24 frente a TRM 3.498,46 → diferencia 1,66% ≈ $166 sobre USD 10.000.</p>
+        <p><strong>Regla de la app:</strong> «El modelo lee, el código decide» (la IA extrae líneas y propone subpartida; el ISD sale de la tabla oficial). Por defecto calcula <strong>«sin exención»</strong>. La app no mueve dinero; la persona decide.</p>
+      </div>
+
+      <div class="how-to-read">
+        <h2>Cómo leer este glosario</h2>
+        <p>Cada ficha resume un concepto en cuatro bloques: <strong>Qué es</strong> (definición directa en lenguaje llano), <strong>Ejemplo</strong> (con cifras del demo cuando aplican, o un «ejemplo didáctico»), <strong>En el demo</strong> (por qué importa en Rumichaca) y <strong>Fuente</strong> (enlace oficial o verificado).</p>
+        <p>Las marcas de estado te indican qué tan firme es cada dato: <strong>sin marca = verificado en VERIFICACION.md (fuentes oficiales o prensa citada)</strong>; <span class="badge-warn">⚠ no verificado</span> señala puntos sin confirmar o con matices (con una frase de qué falta); y <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span> marca conceptos estándar explicados sin citar una norma específica.</p>
+      </div>
+    </div>
+
+    <div class="cover-footer">
+      <span>Rumichaca · Pre-vuelo de pago EC→CO</span>
+      <span>Basado en VERIFICACION.md (28-nov-2026)</span>
+    </div>
+  </section>
+
+  <!-- 2. FLUJO DE PUNTA A PUNTA (UNA PÁGINA) -->
+  <section class="flow-page">
+    <div class="flow-header">
+      <h2>El flujo de un pago CO↔EC de punta a punta</h2>
+      <p>De la orden de compra a la contabilidad: qué ocurre en los 10 pasos clave, quién interviene y en qué punto aparecen los términos del glosario.</p>
+    </div>
+
+    <div class="svg-wrap">
+      <svg viewBox="0 0 740 315" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="display:block; font-family: system-ui, -apple-system, sans-serif;">
+        <defs>
+          <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#14213D"/>
+          </marker>
+          <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2A6F6B"/>
+          </marker>
+          <marker id="arr-terra" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#C8553D"/>
+          </marker>
+        </defs>
+
+        <!-- Banda superior: Pre-vuelo y Pago (Pasos 1-5) -->
+        <text x="8" y="15" font-size="9.5" font-weight="700" fill="#C8553D">FASE A · PREPARACIÓN Y ENVÍO DEL PAGO (DINERO EC → CO)</text>
+
+        <!-- Paso 1 -->
+        <rect x="8" y="24" width="132" height="74" rx="4" fill="#FFFFFF" stroke="#14213D" stroke-width="1.2"/>
+        <rect x="8" y="24" width="132" height="17" rx="3" fill="#14213D"/>
+        <text x="14" y="36" font-size="8.5" font-weight="700" fill="#FFFFFF">1. Orden y factura</text>
+        <text x="14" y="53" font-size="8" fill="#14213D">Pyme EC + Proveedor CO</text>
+        <text x="14" y="66" font-size="8" fill="#374151">Acuerdan precio, Incoterm</text>
+        <text x="14" y="78" font-size="8" fill="#374151">y emiten factura (NIT/RUC).</text>
+        <text x="14" y="91" font-size="7.5" fill="#2A6F6B" font-weight="600">Rumichaca lee factura</text>
+
+        <line x1="140" y1="61" x2="154" y2="61" stroke="#14213D" stroke-width="1.3" marker-end="url(#arr-dark)"/>
+
+        <!-- Paso 2 -->
+        <rect x="156" y="24" width="132" height="74" rx="4" fill="#FFFFFF" stroke="#14213D" stroke-width="1.2"/>
+        <rect x="156" y="24" width="132" height="17" rx="3" fill="#14213D"/>
+        <text x="162" y="36" font-size="8.5" font-weight="700" fill="#FFFFFF">2. Clasificar mercancía</text>
+        <text x="162" y="53" font-size="8" fill="#14213D">Agente / Código oficial</text>
+        <text x="162" y="66" font-size="8" fill="#374151">Asigna subpartida (HS).</text>
+        <text x="162" y="78" font-size="8" fill="#374151">Cruza anexo MPCEI-0043-A</text>
+        <text x="162" y="91" font-size="7.5" fill="#C8553D" font-weight="600">Fija ISD: 0%, 2,5% o 5%</text>
+
+        <line x1="288" y1="61" x2="302" y2="61" stroke="#14213D" stroke-width="1.3" marker-end="url(#arr-dark)"/>
+
+        <!-- Paso 3 -->
+        <rect x="304" y="24" width="132" height="74" rx="4" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.4"/>
+        <rect x="304" y="24" width="132" height="17" rx="3" fill="#C8553D"/>
+        <text x="310" y="36" font-size="8.5" font-weight="700" fill="#FFFFFF">3. Elegir ruta de pago</text>
+        <text x="310" y="53" font-size="8" fill="#14213D">Pyme EC decide ruta:</text>
+        <text x="310" y="66" font-size="8" fill="#374151">• Wire Pichincha</text>
+        <text x="310" y="78" font-size="8" fill="#374151">• Fintech (simulada)</text>
+        <text x="310" y="91" font-size="8" fill="#374151">• Belo / COLt (USDT→COP)</text>
+
+        <line x1="436" y1="61" x2="450" y2="61" stroke="#C8553D" stroke-width="1.3" marker-end="url(#arr-terra)"/>
+
+        <!-- Paso 4 -->
+        <rect x="452" y="24" width="136" height="74" rx="4" fill="#FFFFFF" stroke="#2A6F6B" stroke-width="1.2"/>
+        <rect x="452" y="24" width="136" height="17" rx="3" fill="#2A6F6B"/>
+        <text x="458" y="36" font-size="8.5" font-weight="700" fill="#FFFFFF">4. Cobros, KYC y motivo</text>
+        <text x="458" y="53" font-size="8" fill="#14213D">Banco EC (reporta a UAFE)</text>
+        <text x="458" y="66" font-size="7.8" fill="#374151">Cobra comisión + ISD (agente</text>
+        <text x="458" y="78" font-size="7.8" fill="#374151">de retención/percepción).</text>
+        <text x="458" y="91" font-size="7.8" fill="#374151">Pide KYC, origen y motivo.</text>
+
+        <line x1="588" y1="61" x2="602" y2="61" stroke="#2A6F6B" stroke-width="1.3" marker-end="url(#arr-teal)"/>
+
+        <!-- Paso 5 -->
+        <rect x="604" y="24" width="128" height="74" rx="4" fill="#FFFFFF" stroke="#2A6F6B" stroke-width="1.2"/>
+        <rect x="604" y="24" width="128" height="17" rx="3" fill="#2A6F6B"/>
+        <text x="610" y="36" font-size="8.5" font-weight="700" fill="#FFFFFF">5. Red de envío</text>
+        <text x="610" y="53" font-size="8" fill="#14213D">SWIFT + Corresponsal</text>
+        <text x="610" y="66" font-size="8" fill="#374151">Viaja mensaje (OUR/SHA).</text>
+        <text x="610" y="78" font-size="8" fill="#374151">O vía Belo on/off-ramp</text>
+        <text x="610" y="91" font-size="7.5" fill="#78350F">⚠ Corresponsal aparte</text>
+
+        <!-- Conector 5 -> 6 -->
+        <path d="M 668 98 L 668 122 L 668 134" fill="none" stroke="#2A6F6B" stroke-width="1.4" marker-end="url(#arr-teal)"/>
+
+        <!-- Banda media: Recepción CO y Cruce de frontera (Pasos 6-10 de derecha a izquierda o izq a der) -->
+        <text x="8" y="128" font-size="9.5" font-weight="700" fill="#2A6F6B">FASE B · RECEPCIÓN EN COLOMBIA, ADUANA EN ECUADOR Y CIERRE CONTABLE</text>
+
+        <!-- Paso 6 (derecha, debajo del 5) -->
+        <rect x="604" y="138" width="128" height="76" rx="4" fill="#FFFFFF" stroke="#2A6F6B" stroke-width="1.2"/>
+        <rect x="604" y="138" width="128" height="17" rx="3" fill="#2A6F6B"/>
+        <text x="610" y="150" font-size="8.5" font-weight="700" fill="#FFFFFF">6. Declaración cambio</text>
+        <text x="610" y="167" font-size="8" fill="#14213D">Proveedor CO + IMC</text>
+        <text x="610" y="180" font-size="8" fill="#374151">Recibe USD o COP; canaliza</text>
+        <text x="610" y="192" font-size="8" fill="#374151">divisas por IMC en ≤6 meses</text>
+        <text x="610" y="205" font-size="8" fill="#374151">(BanRep DCIP-83, cap. 4).</text>
+
+        <line x1="604" y1="176" x2="590" y2="176" stroke="#2A6F6B" stroke-width="1.3" marker-end="url(#arr-teal)"/>
+
+        <!-- Paso 7 -->
+        <rect x="452" y="138" width="136" height="76" rx="4" fill="#FFFFFF" stroke="#14213D" stroke-width="1.2"/>
+        <rect x="452" y="138" width="136" height="17" rx="3" fill="#14213D"/>
+        <text x="458" y="150" font-size="8.5" font-weight="700" fill="#FFFFFF">7. Cruce de frontera</text>
+        <text x="458" y="167" font-size="8" fill="#14213D">Aduana / Transporte</text>
+        <text x="458" y="180" font-size="8" fill="#374151">Mercancía entra a EC.</text>
+        <text x="458" y="192" font-size="8" fill="#374151">Con certificado de origen</text>
+        <text x="458" y="205" font-size="8" fill="#374151">CAN: arancel ad valorem 0%.</text>
+
+        <line x1="452" y1="176" x2="438" y2="176" stroke="#14213D" stroke-width="1.3" marker-end="url(#arr-dark)"/>
+
+        <!-- Paso 8 -->
+        <rect x="304" y="138" width="132" height="76" rx="4" fill="#FFFFFF" stroke="#14213D" stroke-width="1.2"/>
+        <rect x="304" y="138" width="132" height="17" rx="3" fill="#14213D"/>
+        <text x="310" y="150" font-size="8.5" font-weight="700" fill="#FFFFFF">8. DAI en el SENAE</text>
+        <text x="310" y="167" font-size="8" fill="#14213D">Agente aduana + SENAE</text>
+        <text x="310" y="180" font-size="8" fill="#374151">Fija valor en aduana (CIF).</text>
+        <text x="310" y="192" font-size="8" fill="#374151">Calcula FODINFA 0,5% e</text>
+        <text x="310" y="205" font-size="8" fill="#374151">IVA 15% para nacionalizar.</text>
+
+        <line x1="304" y1="176" x2="290" y2="176" stroke="#14213D" stroke-width="1.3" marker-end="url(#arr-dark)"/>
+
+        <!-- Paso 9 -->
+        <rect x="156" y="138" width="132" height="76" rx="4" fill="#FFFFFF" stroke="#C8553D" stroke-width="1.4"/>
+        <rect x="156" y="138" width="132" height="17" rx="3" fill="#C8553D"/>
+        <text x="162" y="150" font-size="8.5" font-weight="700" fill="#FFFFFF">9. Hecho generador ISD</text>
+        <text x="162" y="167" font-size="8" fill="#14213D">SRI (Reglamento ISD)</text>
+        <text x="162" y="180" font-size="7.8" fill="#374151">Si pagó por banco: ya cobró.</text>
+        <text x="162" y="192" font-size="7.8" fill="#374151">Si pagó fuera: al nacionalizar</text>
+        <text x="162" y="205" font-size="7.8" fill="#374151">(regularización: F.4580).</text>
+
+        <line x1="156" y1="176" x2="142" y2="176" stroke="#C8553D" stroke-width="1.3" marker-end="url(#arr-terra)"/>
+
+        <!-- Paso 10 -->
+        <rect x="8" y="138" width="132" height="76" rx="4" fill="#FFFFFF" stroke="#14213D" stroke-width="1.2"/>
+        <rect x="8" y="138" width="132" height="17" rx="3" fill="#14213D"/>
+        <text x="14" y="150" font-size="8.5" font-weight="700" fill="#FFFFFF">10. Contabilidad</text>
+        <text x="14" y="167" font-size="8" fill="#14213D">Pyme EC (finanzas)</text>
+        <text x="14" y="180" font-size="8" fill="#374151">Concilia factura y pago,</text>
+        <text x="14" y="192" font-size="8" fill="#374151">cierra cuentas por pagar</text>
+        <text x="14" y="205" font-size="8" fill="#374151">y registra crédito tributario.</text>
+
+        <!-- Leyenda inferior del SVG -->
+        <rect x="8" y="228" width="724" height="78" rx="4" fill="#FFFFFF" stroke="#E4E1DA" stroke-width="1"/>
+        <text x="18" y="244" font-size="8.5" font-weight="700" fill="#14213D">Actores en el flujo:</text>
+        <text x="118" y="244" font-size="8.2" fill="#374151">1) Pyme EC compradora (Plásticos Andinos) · 2) Proveedor CO (Insumos del Pacífico S.A.S.) · 3) Bancos / Fintech / Belo</text>
+        <text x="118" y="258" font-size="8.2" fill="#374151">4) SENAE y Agente de aduana (aduana EC) · 5) SRI y UAFE (impuestos y prevención lavado EC) · 6) BanRep / IMC (control cambiario CO)</text>
+        <line x1="18" y1="268" x2="722" y2="268" stroke="#ECE9E2" stroke-width="1"/>
+        <text x="18" y="283" font-size="8.2" font-weight="700" fill="#C8553D">Dónde entra Rumichaca:</text>
+        <text x="132" y="283" font-size="8.2" fill="#14213D">Actúa ANTES del paso 3 (en los pasos 1 y 2): lee la factura, consulta la tabla oficial del ISD, compara las 3 rutas</text>
+        <text x="132" y="296" font-size="8.2" fill="#14213D">y genera el expediente para que la persona decida sin sorpresas. Nunca ejecuta la transferencia.</text>
+      </svg>
+    </div>
+
+    <table class="flow-table">
+      <thead>
+        <tr>
+          <th style="width: 24%;">Paso del flujo</th>
+          <th style="width: 76%;">Términos del glosario que caen en este paso</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Orden y factura</strong></td>
+          <td>Importación, Exportación, Incoterms, FOB, CIF, Factura (comercial vs electrónica), NIT, RUC, Pre-vuelo.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Clasificar mercancía</strong></td>
+          <td>Subpartida arancelaria (HS), Capítulo, Tarifa diferenciada (2,5% / 0%), Acuerdo MPCEI-2026-0043-A, Fail-closed.</td>
+        </tr>
+        <tr>
+          <td><strong>3. Elegir ruta de pago</strong></td>
+          <td>Ruta, Transferencia internacional / Wire, Fintech, Stablecoin, USDT, COLt, Tipo de cambio, TRM, Spread, «Sin exención», SUCRE, Expediente.</td>
+        </tr>
+        <tr>
+          <td><strong>4. Cobros, KYC y motivo</strong></td>
+          <td>ISD, Exención de 3 SBU / $1.446, SBU, Agente de retención/percepción, Comisión, KYC, AML, UAFE, Motivo de envío, Origen de fondos.</td>
+        </tr>
+        <tr>
+          <td><strong>5. Red de envío</strong></td>
+          <td>SWIFT, Banco corresponsal, OUR / SHA, On-ramp / Off-ramp.</td>
+        </tr>
+        <tr>
+          <td><strong>6. Declaración de cambio</strong></td>
+          <td>Declaración de cambio (Colombia), IMC (Intermediario del Mercado Cambiario).</td>
+        </tr>
+        <tr>
+          <td><strong>7. Cruce de frontera</strong></td>
+          <td>CAN (Comunidad Andina), Certificado de origen, Arancel / Ad valorem.</td>
+        </tr>
+        <tr>
+          <td><strong>8. DAI en el SENAE</strong></td>
+          <td>SENAE, DAI, Agente de aduana, Valor en aduana, FODINFA, IVA en importación, Nacionalización / Desaduanización.</td>
+        </tr>
+        <tr>
+          <td><strong>9. Hecho generador ISD</strong></td>
+          <td>SRI, Presunción de pago desde el exterior, Formulario 4580.</td>
+        </tr>
+        <tr>
+          <td><strong>10. Contabilidad</strong></td>
+          <td>Conciliación, Cuentas por pagar, Flujo de caja, Nota de crédito, Retención, Crédito tributario, Costo de aterrizaje.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3. FICHAS POR TEMA -->
+
+  <!-- TEMA 1: COMERCIO EXTERIOR -->
+  <div class="section-header" data-sec="Comercio exterior">
+    <span class="sec-icon">🚢</span>
+    <h2>Comercio exterior</h2>
+    <span class="section-count">16 términos</span>
+  </div>
+
+  <div class="terms-grid">
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Importación</span>
+        <span class="term-alias">régimen a consumo</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Ingreso legal de mercancías extranjeras al territorio ecuatoriano para su uso o consumo definitivo, previo pago de tributos y cumplimiento de formalidades aduaneras.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo, Plásticos Andinos importa USD 10.000 en resina y envases desde Cali hacia Quito.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la operación central que dispara el cálculo de ISD y la comparación de rutas.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.gob.ec/senae/tramites/autorizacion-ingreso-mercancias-acogidas-al-regimen-importacion-consumo">gob.ec / SENAE</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Exportación</span>
+        <span class="term-alias">venta al exterior</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Salida legal de mercancías desde un país hacia otro comprador extranjero. En Colombia, genera divisas que deben canalizarse por el mercado cambiario.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En 2025, Colombia exportó USD 1.846,7 millones FOB hacia Ecuador (2.810 exportadores).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es el lado del proveedor (Insumos del Pacífico S.A.S.), quien debe declarar el ingreso de divisas en Colombia.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://analdex.org/wp-content/uploads/2026/02/260225-Comex-con-Ecuador-cierre-2025.pdf">Analdex (2025)</a> · <a href="https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/dcip-83-compendio-capitulo4.pdf">BanRep DCIP-83</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">FOB</span>
+        <span class="term-alias">Free On Board</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Regla Incoterms 2020 exclusiva para transporte marítimo o fluvial: el vendedor entrega la mercancía a bordo del buque en el puerto de embarque y allí pasa el riesgo al comprador.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En estadísticas, «FOB» es el valor de la mercancía sin flete ni seguro (Colombia reporta USD 1.846,7 M FOB en 2025); no es el Incoterm FOB, que no se usa en camión.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Ayuda a leer facturas y estadísticas; por carretera (puente de Rumichaca) no aplica FOB sino reglas multimodales.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://contenido.bce.fin.ec/documentos/informacioneconomica/SectorExterno/ConceptosComercioExterior.pdf">BCE</a> · <a href="https://academy.iccwbo.org/incoterms/e-books/incoterms-2020-spanish-english/">ICC Incoterms 2020</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">CIF</span>
+        <span class="term-alias">Cost, Insurance and Freight</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Regla Incoterms 2020 marítima/fluvial donde el riesgo pasa al comprador al embarcar, pero el vendedor paga el flete y contrata seguro mínimo hasta el puerto de destino. En aduana de Ecuador, es el valor de transacción más seguro y flete hasta frontera.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ecuador midió USD 1.949 M importados de Colombia en 2025 (CIF; <span class="badge-warn">⚠ leído solo en resumen de buscador del informe CAMECOL</span>); difiere de la cifra FOB de Colombia porque incluye flete y seguro.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la base sobre la que el SENAE calcula arancel, FODINFA e IVA al nacionalizar.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://contenido.bce.fin.ec/documentos/informacioneconomica/SectorExterno/ConceptosComercioExterior.pdf">BCE</a> · <a href="https://www.camecol.com/de-interes/informe-camecol-balanza-comercial-ecuador---colombia">CAMECOL</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Incoterms</span>
+        <span class="term-alias">Incoterms 2020 (CCI)</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Reglas de la Cámara de Comercio Internacional que definen quién paga transporte, seguro y trámites, y dónde pasa el riesgo. No fijan forma de pago ni propiedad. Para camión (Colombia↔Ecuador) se usan reglas multimodales (EXW, FCA, CPT, CIP, DAP, DPU, DDP).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: si la factura dice DAP Quito, el proveedor colombiano cubre transporte hasta Quito; si dice FCA Cali, el comprador ecuatoriano asume el flete desde Cali.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Permite saber si la factura ya incluye flete/seguro o si se sumarán al valor en aduana.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://academy.iccwbo.org/incoterms/e-books/incoterms-2020-spanish-english/">ICC Incoterms 2020</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Valor en aduana</span>
+        <span class="term-alias">base imponible DAI</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Valor total de la mercancía importada puesto en la frontera ecuatoriana (precio de transacción más flete y seguro), declarado en la DAI.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico (supone Incoterm que incluye flete y seguro hasta la frontera; el demo no lo especifica): sobre USD 10.000 CIF frontera, el valor en aduana base es USD 10.000.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la base para tributos aduaneros y para el ISD si el pago se presume hecho desde el exterior.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a> · <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Subpartida arancelaria</span>
+        <span class="term-alias">HS / Sistema Armonizado</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Código numérico internacional (Sistema Armonizado) que identifica exactamente qué producto se importa o exporta; el anexo del ISD exige la subpartida exacta.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo, la resina de polipropileno tiene una subpartida listada (ISD 2,5%) y los envases plásticos otra no listada (ISD 5%).</div>
+        <div class="term-demo"><strong>En el demo:</strong> La IA propone la subpartida desde la descripción de la factura, pero el código decide la tarifa exacta del ISD.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://ec.andersen.com/isd-2026-valide-sus-subpartidas-con-tarifa-diferenciada/">Andersen</a> · <a href="https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar/06ab353a-ec11-40ba-ad5d-a9d14f6d37da/3.%20Acuerdo%20Nro.%20MPCEI-MPCEI-2026-0043-A%2031072026.pdf">Acuerdo 0043-A</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Capítulo</span>
+        <span class="term-alias">primeros 2 dígitos del HS</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Agrupación amplia de mercancías dentro del Sistema Armonizado, representada por los dos primeros dígitos de la subpartida arancelaria.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el anexo 0043-A, el atún congelado añadido pertenece al capítulo 03 (subpartidas 0303.42, 0303.43 y 0303.44).</div>
+        <div class="term-demo"><strong>En el demo:</strong> No basta acertar el capítulo: el beneficio del 2,5% exige la subpartida exacta del anexo.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://ec.andersen.com/isd-2026-valide-sus-subpartidas-con-tarifa-diferenciada/">Andersen</a> · <a href="https://asobanca.org.ec/wp-content/uploads/2026/09/Acuerdo-ministerial-Nro.-MPCEI-MPCEI-2026-0043-A.pdf">RO 361 (Asobanca)</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">DAI</span>
+        <span class="term-alias">Declaración Aduanera de Importación</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Documento electrónico que se transmite al SENAE para declarar la mercancía que ingresa al país, su valor, origen y subpartida. Puede enviarse desde 15 días antes de la llegada hasta 30 días después.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: el agente de aduana de Plásticos Andinos transmite la DAI al llegar el camión desde Cali para liquidar tributos.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Define el valor en aduana oficial; el ISD por pagos desde el exterior se causa al nacionalizar la DAI.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">SENAE</span>
+        <span class="term-alias">Servicio Nacional de Aduana del Ecuador</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Autoridad aduanera del Ecuador encargada de controlar el ingreso y salida de mercancías, procesar las DAI y cobrar tributos al comercio exterior.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> El SENAE cobra ad valorem (si aplica), FODINFA (0,5%) e IVA (15%) antes de liberar la carga.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Rumichaca no reemplaza al SENAE; prepara al comprador para que factura, subpartida y pago coincidan antes de la DAI.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Arancel / Ad valorem</span>
+        <span class="term-alias">impuesto aduanero</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Tributo que grava la importación de bienes. «Ad valorem» significa que se calcula como un porcentaje sobre el valor CIF en aduana.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Durante la guerra arancelaria feb–jun 2026, Ecuador aplicó una «tasa de seguridad» (30% desde 1-feb, 50% en marzo, 100% desde 1-may) y la derogó el 1-jun-2026; entre países CAN, los bienes originarios con certificado de origen pagan 0% de arancel.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el cálculo de Rumichaca (que se enfoca en ISD y costo de ruta), aunque afecta el costo total si falta certificado de origen.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a> · <a href="https://www.primicias.ec/economia/colombia-retira-aranceles-ecuador-impuestos-tasa-seguridad-petro-noboa-124952/">Primicias</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">FODINFA</span>
+        <span class="term-alias">Fondo de Desarrollo para la Infancia</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Contribución del 0,5% sobre el valor CIF (SENAE).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: sobre una importación de USD 10.000 CIF, el FODINFA equivale a USD 50 (0,5%).</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el demo de rutas de pago, pero forma parte de la base sobre la que luego se calcula el IVA del 15%.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a> <span class="badge-warn">⚠ definición general: nombre completo y alcance exacto sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">CAN</span>
+        <span class="term-alias">Comunidad Andina</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Bloque de integración regional (incluye a Colombia y Ecuador) que conforma una zona de libre comercio donde el 100% de los bienes originarios circulan sin arancel.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Tras la guerra arancelaria feb–jun 2026, la CAN ordenó retirar las medidas (7-may); Ecuador las derogó el 1-jun y Colombia el 5-jun-2026 (Colombia mantuvo ~45 días una restricción terrestre al arroz).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Explica por qué la pyme ecuatoriana compra a Colombia sin arancel (0%, con certificado de origen), mientras el ISD sigue aplicando al pago.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.tlc.gov.co/acuerdos/vigente/comunidad-andina">tlc.gov.co (CAN)</a> · <a href="https://www.deloitte.com/latam/es/services/tax/perspectives/and-resolucion2604-cierre-definitivo-tada-a-importaciones-provenientes-colombia.html">Deloitte Res. 2604</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Certificado de origen</span>
+        <span class="term-alias">Decisiones 416/417 CAN</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Documento oficial emitido en el país exportador que acredita que la mercancía cumple las reglas de origen andinas para acogerse a liberación de aranceles (0%).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: Insumos del Pacífico S.A.S. adjunta el certificado de origen colombiano para que Plásticos Andinos pague 0% de arancel en el SENAE.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el cálculo de rutas, pero es requisito práctico del expediente comercial si el comprador quiere arancel 0%.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.tlc.gov.co/acuerdos/vigente/comunidad-andina">tlc.gov.co (CAN)</a> · <a href="https://www.gob.ec/senae/tramites/autorizacion-ingreso-mercancias-acogidas-al-regimen-importacion-consumo">gob.ec / SENAE</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Nacionalización / Desaduanización</span>
+        <span class="term-alias">levante de mercancía</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Proceso mediante el cual la mercancía extranjera cumple trámites ante el SENAE, paga tributos y queda autorizada para circular libremente en Ecuador.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: cuando el camión pasa inspección y se pagan FODINFA e IVA, el SENAE autoriza la salida de la carga hacia Quito.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Marca el momento legal en que se causa el ISD si la importación se pagó desde el exterior sin pasar por un banco ecuatoriano.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Agente de aduana</span>
+        <span class="term-alias">operador de comercio exterior</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Persona o empresa autorizada por el SENAE para representar al importador en la transmisión de la DAI y la gestión aduanera de la carga.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: el agente revisa la factura de Cali y valida la subpartida antes de enviar la DAI al sistema aduanero.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Transmite la DAI; la subpartida propuesta por la IA debe ser confirmada por la persona (y su agente de aduana).</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+  </div>
+
+  <!-- TEMA 2: IMPUESTOS -->
+  <div class="section-header teal" data-sec="Impuestos">
+    <span class="sec-icon">🏛️</span>
+    <h2>Impuestos</h2>
+    <span class="section-count">12 términos</span>
+  </div>
+
+  <div class="terms-grid">
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">ISD</span>
+        <span class="term-alias">Impuesto a la Salida de Divisas</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Impuesto ecuatoriano que grava la transferencia, envío o traslado de divisas al exterior (y pagos desde el exterior por importaciones). En 2026 la tarifa general es 5%, con tarifas diferenciadas de 2,5% y 0%.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo (USD 10.000): $6.000 al 2,5% ($150) + $4.000 al 5% ($200) = <strong>$350</strong> de ISD (peor caso 5% = $500).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es el núcleo del pre-vuelo: la app calcula cuánto ISD corresponde según la subpartida oficial.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a> · <a href="https://srienlinea.ec/tramites-y-servicios/isd">SRI en línea</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Tarifa diferenciada</span>
+        <span class="term-alias">listado 2,5% / 0%</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Porcentajes reducidos de ISD en 2026: 2,5% para sectores productivos según listado; 0% para combustibles y para farmacéuticos según listado. Si la subpartida exacta no está en el listado, aplica 5%.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> El anexo oficial tiene 1.123 subpartidas: 1.014 pagan 2,5% (como la resina del demo) y 109 pagan 0%.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Permite ahorrar $150 en el demo frente al peor caso de 5%, siempre que la subpartida sea exacta.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a> · <a href="https://ec.andersen.com/isd-2026-valide-sus-subpartidas-con-tarifa-diferenciada/">Andersen</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Acuerdo MPCEI-2026-0043-A</span>
+        <span class="term-alias">RO 361 del 3-sep-2026</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Acuerdo ministerial firmado el 31-jul-2026 y publicado en el Registro Oficial 361 el 3-sep-2026 que contiene el anexo oficial con las 1.123 subpartidas de ISD al 2,5% y 0%.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Antes del 0043-A, el 0035-A (31-may, RO 308) listaba 1.120 subpartidas; el 0043-A solo agrega 3 de atún congelado (0303.42/43/44).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es el archivo fuente (<code>data/isd_annex.json</code>) que consulta el código de Rumichaca para fijar la tarifa.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec/o/sri-portlet-biblioteca-alfresco-internet/descargar/06ab353a-ec11-40ba-ad5d-a9d14f6d37da/3.%20Acuerdo%20Nro.%20MPCEI-MPCEI-2026-0043-A%2031072026.pdf">SRI PDF</a> · <a href="https://asobanca.org.ec/wp-content/uploads/2026/09/Acuerdo-ministerial-Nro.-MPCEI-MPCEI-2026-0043-A.pdf">RO 361</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Exención de 3 SBU / USD 1.446</span>
+        <span class="term-alias">por quincena</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Monto libre de ISD por contribuyente en transferencias al exterior durante cada quincena (días 1–15 y 16–fin de mes), equivalente a 3 SBU (USD 1.446 en 2026). El banco cobra solo sobre el exceso. No aplica a pagos presumidos desde el exterior (ahí la base es el valor en aduana completo).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Sobre USD 10.000 al 5%, restar USD 1.446 daría (10.000−1.446)×5% = $427,70 en lugar de $500.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Por defecto está apagada («sin exención») como caso conservador.</div>
+      </div>
+      <div class="term-source">
+        Fuente: <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a> · <a href="https://www.pichincha.com/transferencias-internacionales">Pichincha</a><br>
+        <span class="badge-warn">⚠ no verificado: inferencia que aplique a importaciones; falta confirmación contable y regla oficial de reparto entre tasas mixtas</span>
+      </div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">SBU</span>
+        <span class="term-alias">Salario Básico Unificado</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Salario mínimo legal mensual en Ecuador, usado como unidad de referencia para multas, aportes y topes tributarios como la exención quincenal de 3 SBU del ISD.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Con la cifra oficial del SRI de USD 1.446 para 3 SBU en 2026, 1 SBU equivale a USD 482.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Explica por qué el tope de exención vigente en 2026 es $1.446 y no cifras antiguas como «$1.200» que aún aparecen en una web de Pichincha.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">SRI</span>
+        <span class="term-alias">Servicio de Rentas Internas</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Administración tributaria nacional del Ecuador. Recauda y controla impuestos internos como el ISD, el IVA y el Impuesto a la Renta.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En marzo 2026 el SRI reportó controles de ISD (2022–2024) sobre 221 contribuyentes con importaciones por USD 363 M pagadas con créditos del exterior.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Administra y controla el ISD y es ante quien se respalda el cálculo. La tarifa sale del Decreto Ejecutivo 272 y el listado 2,5%/0% del Acuerdo MPCEI-2026-0043-A.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec">SRI</a> · <a href="https://www.vistazo.com/actualidad/nacional/2026-03-27-impuesto-salida-divisas-sri-detecta-irregularidades-pide-regularizar-pagos-exterior-EI10812464">Vistazo (2026)</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Agente de retención / percepción</span>
+        <span class="term-alias">rol del banco en ISD</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Entidad obligada por ley (como los bancos ecuatorianos) a cobrar o retener un impuesto y entregarlo al SRI. Retención: el pagador descuenta una parte del pago para entregarla al SRI. Percepción: el vendedor o el banco cobra el impuesto adicional al cliente y lo entrega al SRI. El Reglamento ISD nombra ambos como «agentes de retención/percepción».</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Al enviar un wire de USD 10.000, Banco Pichincha actúa como agente de percepción/retención y debita el ISD junto con la comisión.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Explica por qué en la ruta bancaria el ISD se cobra al instante de transferir, mientras que en rutas sin banco local se declara aparte.</div>
+      </div>
+      <div class="term-source">
+        Fuente: <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a><br>
+        <span class="badge-warn">⚠ no verificado: cómo aplica el banco el 2,5% al transferir (si exige DAI o subpartida previa)</span>
+      </div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Retención</span>
+        <span class="term-alias">descuento en la fuente</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> El pagador descuenta una parte del pago para entregarla al SRI (a diferencia de la <em>percepción</em>, donde el vendedor o el banco cobra el impuesto adicional al cliente y lo entrega al SRI).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: en compras locales en Ecuador, una empresa agente de retención emite un comprobante de retención al pagar la factura.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el demo como retención de renta local; la figura aplicable aquí es el agente de retención/percepción del ISD.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec">SRI</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">IVA en importación</span>
+        <span class="term-alias">15% en Ecuador</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Impuesto al Valor Agregado (15% en Ecuador) que se cobra en la aduana sobre la suma de: valor CIF + ad valorem + FODINFA + ICE (si aplica). El IVA colombiano (19%) es otro impuesto, del lado del proveedor.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico (supone CIF = USD 10.000, arancel 0%, sin ICE): FODINFA $50; base del IVA $10.050; IVA 15% = $1.507,50.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el comparador de rutas (se paga en el SENAE sin importar cómo pagaste al proveedor).</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.aduana.gob.ec/servicio-al-ciudadano/para-importar/">SENAE</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Crédito tributario</span>
+        <span class="term-alias">saldo a favor de impuestos</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Derecho del contribuyente a descontar impuestos ya pagados (como el IVA de importación o ciertos tributos) de los impuestos que deba pagar en sus declaraciones futuras ante el SRI.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: los $1.507,50 de IVA pagados en aduana se usan luego como crédito tributario contra el IVA cobrado en ventas locales.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el demo; importa al contador de la pyme para medir el impacto real en flujo de caja.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec">SRI</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Presunción de pago desde el exterior</span>
+        <span class="term-alias">base = valor en aduana</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Regla del ISD: si importas mercancía y no la pagaste mediante transferencia desde Ecuador, se presume que se pagó desde el exterior y el ISD se causa al nacionalizar sobre el valor en aduana completo.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Si pagas USD 10.000 con una cuenta fuera de Ecuador o cripto, el ISD se calcula sobre los USD 10.000 de la DAI sin aplicar la exención de $1.446.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Clave para la Ruta Belo/COLt: usar una plataforma fuera del sistema bancario local no elimina el ISD de la importación.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Formulario 4580</span>
+        <span class="term-alias">declaración de ISD</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Formulario del SRI que, según Vistazo (27-mar-2026), el SRI indicó para regularizar importaciones pagadas con créditos del exterior (casilleros 421–425).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En los controles de 2026, el SRI pidió regularizar importaciones pagadas con créditos externos mediante el Formulario 4580.</div>
+        <div class="term-demo"><strong>En el demo:</strong> <span class="badge-warn">⚠ no verificado: confirmar con el contador si es el formulario para una ruta no bancaria</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.vistazo.com/actualidad/nacional/2026-03-27-impuesto-salida-divisas-sri-detecta-irregularidades-pide-regularizar-pagos-exterior-EI10812464">Vistazo / SRI (2026)</a></div>
+    </article>
+  </div>
+
+  <!-- TEMA 3: PAGOS -->
+  <div class="section-header" data-sec="Pagos internacionales">
+    <span class="sec-icon">💸</span>
+    <h2>Pagos</h2>
+    <span class="section-count">22 términos</span>
+  </div>
+
+  <div class="terms-grid">
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Transferencia internacional / Wire</span>
+        <span class="term-alias">giro bancario</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Envío electrónico de dinero entre un banco en un país y otro en el extranjero usando la red interbancaria.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En Banco Pichincha, el tarifario nov-2026 (cuentas personas) cobra $56,97 (≤$1k), $76,31 (≤$5k), $97,96 (≤$10k) y $115 (&gt;$10k), IVA incluido.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la Ruta 1: cuesta $97,96 de comisión bancaria para los USD 10.000, más corresponsal aparte. <span class="badge-warn">⚠ no verificado: tarifario de cuentas personas; el de empresas puede diferir. El corresponsal se cobra aparte, sin cifra publicada</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf">Tarifario Pichincha nov-2026</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">SWIFT</span>
+        <span class="term-alias">red de mensajería bancaria</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Red global de mensajería segura que usan los bancos para enviarse instrucciones de pago internacional. No mueve el dinero físico; transmite la orden entre cuentas.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: Banco Pichincha envía un mensaje SWIFT al banco en Cali indicando quién paga, cuánto y por qué motivo.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la infraestructura detrás de la Ruta 1 (wire). <span class="badge-warn">⚠ no verificado: tiempo real de liquidación CO↔EC</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf">Tarifario Pichincha</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Banco corresponsal</span>
+        <span class="term-alias">banco intermediario</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Banco intermediario en el exterior (usualmente en EE. UU. para USD) que conecta al banco ecuatoriano con el banco colombiano cuando no tienen relación directa de cuentas.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: un wire de Quito a Cali en USD pasa por un corresponsal en Nueva York, que descuenta su propia tarifa.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Aparece como costo «aparte» en la Ruta 1. <span class="badge-warn">⚠ no verificado: monto exacto del corresponsal (no publicado en tarifario)</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf">Tarifario Pichincha</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">OUR / SHA</span>
+        <span class="term-alias">reparto de gastos SWIFT</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Códigos que indican quién paga las comisiones del corresponsal: en OUR todos los gastos los asume el ordenante (para que al proveedor le llegue el 100%); en SHA los gastos se comparten.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> La sección 3.3 del tarifario lista líneas «SWIFT … SHA $20,54» y «… OUR $56,97». <span class="badge-warn">⚠ no verificado: cómo se suman a los tramos por monto de la ficha Transferencia</span></div>
+        <div class="term-demo"><strong>En el demo:</strong> Si envías SHA, el proveedor puede recibir menos de USD 10.000 y quedar un saldo pendiente en la factura.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf">Tarifario Pichincha nov-2026</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Comisión</span>
+        <span class="term-alias">tarifa fija o porcentual</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Cargo explícito que cobra un banco o plataforma por procesar una transferencia o servicio financiero.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo, la comisión de Pichincha para USD 10.000 es $97,96 (IVA incluido).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es uno de los tres componentes de costo que Rumichaca compara entre rutas, junto con ISD y spread cambiario.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.pichincha.com/sites/default/files/documents/2026-10/tarifario-web-noviembre-2026.pdf">Tarifario Pichincha nov-2026</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Spread</span>
+        <span class="term-alias">diferencial cambiario</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Diferencia entre el tipo de cambio de referencia del mercado (por ejemplo, la TRM) y la tasa efectiva que te ofrece un banco o plataforma al convertir monedas. Es un costo implícito.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo (28-nov): bid USDT→COLt 3.441,24 vs TRM 3.498,46 → 1,66% (≈ $166 sobre USD 10.000, calculado sobre el bid).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Muestra el costo implícito por diferencia de tipo de cambio frente a la TRM. <span class="badge-warn">⚠ no verificado: comisiones de Belo y costo de entrada/salida (on/off-ramp)</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.superfinanciera.gov.co/publicaciones/60819/informes-y-cifrascifrasestablecimientos-de-creditoinformacion-periodicadiariatasa-de-cambio-representativa-del-mercado-trm-60819/">Superfinanciera</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Tipo de cambio</span>
+        <span class="term-alias">tasa de conversión</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Precio de una moneda expresado en otra (por ejemplo, cuántos pesos colombianos equivale 1 dólar estadounidense).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> El 28-nov-2026 la TRM de referencia fue 3.498,46 COP por 1 USD.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Ecuador usa USD y Colombia usa COP; si la factura o el pago cruza monedas, el tipo de cambio define cuánto recibe el proveedor.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.banrep.gov.co/sites/default/files/publicaciones/archivos/amv-estudio-metodologico-de-trm-noviembre-2026.pdf">BanRep</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">TRM</span>
+        <span class="term-alias">Tasa Representativa del Mercado</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Promedio ponderado por monto de las operaciones spot COP/USD entre Intermediarios del Mercado Cambiario (7:30 a 13:00). La calcula y certifica la Superfinanciera y rige al día siguiente.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo (28-nov): TRM = 3.498,46 COP/USD, usada como referencia para medir el costo implícito de Belo/COLt.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Rumichaca consulta la TRM real (datos.gov.co) con marca de fuente y hora (<code>source + asOf</code>).</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.banrep.gov.co/sites/default/files/publicaciones/archivos/amv-estudio-metodologico-de-trm-noviembre-2026.pdf">BanRep</a> · <a href="https://www.superfinanciera.gov.co/publicaciones/60819/informes-y-cifrascifrasestablecimientos-de-creditoinformacion-periodicadiariatasa-de-cambio-representativa-del-mercado-trm-60819/">Superfinanciera</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Fintech</span>
+        <span class="term-alias">tecnología financiera</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Empresa que usa software e infraestructura digital para ofrecer servicios financieros (pagos, cambio de divisas, cuentas) fuera de la banca tradicional.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: plataformas de pagos transfronterizos para empresas. En el demo, la Ruta 2 es SIMULADA: sus costos son supuestos, no cotizaciones.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la Ruta 2 de Rumichaca, marcada explícitamente como <strong>SIMULADA</strong> para mostrar cómo se compara contra banco y cripto.</div>
+      </div>
+      <div class="term-source"><span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Stablecoin</span>
+        <span class="term-alias">moneda estable</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Criptoactivo diseñado para mantener paridad 1:1 con una moneda fiduciaria (como el dólar o el peso colombiano). En Ecuador, los criptoactivos no son moneda de curso legal ni medio de pago autorizado.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> USDT (paridad con USD) y COLt (paridad 1:1 con COP) son las dos stablecoins usadas en la Ruta 3.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Permiten cotizar un puente digital USD→COP en tiempo real, pero el BCE recuerda que no son medio de pago autorizado en Ecuador.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.bce.fin.ec/los-criptoactivos-no-son-una-moneda-de-curso-legal-ni-un-medio-de-pago-autorizado-en-ecuador/">BCE</a> · <a href="https://help.belo.app/es/articles/14226444-que-es-colt">Belo</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada (BCE leído en resumen de buscador)</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">USDT</span>
+        <span class="term-alias">Tether USD</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Stablecoin vinculada al dólar estadounidense, usada ampliamente en plataformas cripto como activo puente para mover valor y convertir a monedas locales.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo (28-nov), la API pública de Belo cotizaba el par USDT→COLt a 3.441,24 (bid).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la pata de entrada en la Ruta 3 (Belo/COLt), aunque en Ecuador no es medio de pago autorizado.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.bce.fin.ec/los-criptoactivos-no-son-una-moneda-de-curso-legal-ni-un-medio-de-pago-autorizado-en-ecuador/">BCE</a> · <a href="https://help.belo.app/es/articles/14226444-que-es-colt">Belo</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada (BCE leído en resumen de buscador)</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">COLt</span>
+        <span class="term-alias">peso colombiano on-chain</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Stablecoin 1:1 con el peso colombiano (COP) emitida por Twin Finance S.A.S. (Uruguay) e integrada en Belo desde mayo 2026 «para usuarios colombianos».</p>
+        <div class="term-example"><strong>Ejemplo:</strong> La API pública de Belo lista el par USDT/COLt (3.441,24 en el ejemplo del 28-nov).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es la pata de salida de la Ruta 3. <span class="badge-warn">⚠ no verificado: si un usuario ecuatoriano puede tener/operar COLt ni si sirve para pagar a una S.A.S.</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://help.belo.app/es/articles/14226444-que-es-colt">Belo COLt</a> · <a href="https://territorioblockchain.com/colombia-da-un-salto-en-infraestructura-financiera-digital-twin-lanza-colt-el-peso-colombiano-onchain/">Territorio Blockchain</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">On-ramp / Off-ramp</span>
+        <span class="term-alias">entrada y salida fiat↔cripto</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> On-ramp es convertir dinero bancario (fiat) a cripto/stablecoin; off-ramp es el paso inverso, convertir cripto a moneda local en una cuenta bancaria.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: cargar USD a USDT en Ecuador (on-ramp) y retirar COP en Colombia (off-ramp).</div>
+        <div class="term-demo"><strong>En el demo:</strong> En Belo, los envíos locales van a «cuentas bancarias personales» (solo EE. UU. admite corporativas). <span class="badge-warn">⚠ no verificado: si una S.A.S. colombiana puede recibirlos; faltan funciones exactas en Ecuador</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://help.belo.app/es/articles/8545031-transferencias-en-moneda-local-a-que-paises-se-puede-enviar-dinero">Belo envíos locales</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">KYC</span>
+        <span class="term-alias">Know Your Customer / Conoce a tu cliente</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Política de debida diligencia que obliga a los sujetos obligados (p. ej., bancos) a identificar, verificar y actualizar los datos de sus clientes antes de operar.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: el banco pide documentos de identidad y respaldos de la empresa.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Sin KYC aprobado en la ruta elegida, la transferencia no sale aunque el cálculo de Rumichaca esté listo.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.uafe.gob.ec/wp-content/uploads/downloads/2020/ANEXO_RESOLUCION_UAFE-DG-2020-0091_GUIA_MANUAL_DE_PREVENCION_2020.pdf">Guía UAFE 2020</a> · <a href="https://help.belo.app/es/articles/5705628-donde-se-puede-usar-belo">Belo</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">AML</span>
+        <span class="term-alias">prevención de lavado de activos</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Conjunto de controles legales y bancarios para detectar y evitar que el sistema financiero se use para lavar dinero o financiar delitos (debida diligencia ampliada para alto riesgo).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: un pago de USD 10.000 sin factura ni origen de fondos claro dispara alertas AML y puede ser retenido.</div>
+        <div class="term-demo"><strong>En el demo:</strong> El expediente ordena los respaldos; no garantiza que el banco apruebe.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.uafe.gob.ec/sujetos-obligados/">UAFE</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">UAFE</span>
+        <span class="term-alias">Unidad de Análisis Financiero y Económico</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Entidad estatal ecuatoriana que recibe reportes de sujetos obligados (como bancos) para prevenir lavado de activos: RESU (operaciones ≥ USD 10.000, individuales o múltiples en 30 días), ROS (operaciones sospechosas, 4 días) y RIA.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> El pago del demo es exactamente de <strong>USD 10.000</strong>, justo en el umbral del reporte RESU de la UAFE.</div>
+        <div class="term-demo"><strong>En el demo:</strong> El pago del demo (USD 10.000) alcanza el umbral del RESU; el banco lo reporta, y la debida diligencia le pide respaldos.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.uafe.gob.ec/sujetos-obligados/">UAFE</a> · <a href="https://www.uafe.gob.ec/wp-content/uploads/downloads/2020/ANEXO_RESOLUCION_UAFE-DG-2020-0091_GUIA_MANUAL_DE_PREVENCION_2020.pdf">Guía UAFE 2020</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Motivo de envío</span>
+        <span class="term-alias">concepto de la transferencia</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Clasificación que el banco pide al ordenar un giro al exterior. En Pichincha, la exención adicional por motivo requiere agencia; la de 3 SBU no.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En Pichincha, solo la exención adicional por motivo de envío requiere ir a agencia (la de 3 SBU aplica también en Banca Móvil).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Debe coincidir con «pago de importación» y con los documentos del expediente.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.pichincha.com/transferencias-internacionales">Pichincha</a> <span class="badge-warn">⚠ definición general para el resto</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Declaración de cambio</span>
+        <span class="term-alias">Colombia · BanRep DCIP-83</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Trámite en Colombia por el cual el exportador canaliza las divisas de exportación de bienes por el mercado cambiario (IMC o cuenta de compensación) con la declaración de cambio y sus «datos mínimos», dentro de 6 meses de recibirlas.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: Insumos del Pacífico S.A.S. presenta la declaración de cambio con el numeral cambiario de exportación al recibir los USD 10.000.</div>
+        <div class="term-demo"><strong>En el demo:</strong> <span class="badge-warn">⚠ no verificado: consecuencias para el proveedor si no canaliza</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/dcip-83-compendio-capitulo4.pdf">BanRep DCIP-83 cap. 4</a> · <a href="https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/dcip-83-compendio-anexo1.pdf">Anexo 1</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">IMC</span>
+        <span class="term-alias">Intermediario del Mercado Cambiario</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Entidad financiera autorizada en Colombia (bancos, corporaciones, etc.) por la cual deben canalizarse las divisas de exportación de bienes y cuyas operaciones spot forman la TRM.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> El banco comercial del proveedor en Cali actúa como IMC al recibir el wire y tramitar la declaración de cambio.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Belo declara que «no es una entidad del sistema financiero regulado colombiano». <span class="badge-warn">⚠ no verificado: si actúa o no como IMC</span></div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.banrep.gov.co/sites/default/files/reglamentacion/archivos/dcip-83-compendio-capitulo4.pdf">BanRep DCIP-83</a> · <a href="https://www.belo.app/co">Belo CO</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Origen de fondos</span>
+        <span class="term-alias">respaldo lícito del dinero</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Documentación que demuestra de dónde salió el dinero usado para pagar (ventas, utilidad, crédito bancario), exigida en debida diligencia cuando los montos son altos o atípicos.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: estados financieros o extracto bancario de Plásticos Andinos para justificar los USD 10.000.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Con la factura, ordena la documentación que el banco puede pedir (<span class="badge-warn">⚠ no garantiza aprobación</span>).</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.uafe.gob.ec/wp-content/uploads/downloads/2020/ANEXO_RESOLUCION_UAFE-DG-2020-0091_GUIA_MANUAL_DE_PREVENCION_2020.pdf">Guía UAFE 2020</a></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Conciliación</span>
+        <span class="term-alias">cruce banco vs contabilidad</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Proceso contable de verificar que cada pago registrado en el estado de cuenta bancario coincida exactamente con la factura del proveedor y los impuestos pagados.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: cuadrar que el débito de $10.000 + $97,96 de comisión + $350 de ISD corresponda a la factura de Cali.</div>
+        <div class="term-demo"><strong>En el demo:</strong> El expediente de Rumichaca deja listo el desglose para que el contador concilie sin adivinar qué se pagó.</div>
+      </div>
+      <div class="term-source"><span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">SUCRE</span>
+        <span class="term-alias">Sistema Unitario de Compensación Regional</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Sistema de compensación de pagos comerciales entre países miembros (ALBA) con una unidad de cuenta llamada «sucre», para reducir el uso del dólar. Ecuador denunció el tratado (Asamblea 9-jun-2026; Decreto Ejecutivo 430, 23-jun-2026); según el BCE no registra operaciones relevantes desde 2019.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> La Asamblea aprobó la denuncia el 9-jun-2026 y el Ejecutivo firmó el Decreto 430 el 23-jun-2026.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el demo; no es una ruta para pagar a Colombia.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.asambleanacional.gob.ec/es/noticia/117086-asamblea-aprueba-la-salida-de-ecuador-del-tratado">Asamblea Nacional</a> · <a href="https://www.eldiario.ec/ecuador/sucre-ecuador-abandona-sistema-daniel-noboa-23062026/">El Diario (2026)</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+  </div>
+
+  <!-- TEMA 4: CONTABILIDAD BÁSICA -->
+  <div class="section-header teal" data-sec="Contabilidad básica">
+    <span class="sec-icon">📒</span>
+    <h2>Contabilidad básica</h2>
+    <span class="section-count">7 términos</span>
+  </div>
+
+  <div class="terms-grid">
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Factura (comercial vs electrónica)</span>
+        <span class="term-alias">comprobante de venta</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Factura comercial: documento del vendedor con bienes, cantidades, precios e impuestos; sirve de soporte ante la aduana. Electrónica: la que se emite y valida digitalmente ante la autoridad tributaria del país del emisor. Una misma factura puede ser ambas.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo, la factura de Insumos del Pacífico S.A.S. lista $6.000 de resina y $4.000 de envases.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es el insumo principal que pega el usuario para que la IA extraiga las líneas y montos.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec">SRI</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">NIT</span>
+        <span class="term-alias">Número de Identificación Tributaria</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Código tributario único que identifica a empresas y personas contribuyentes en Colombia (equivalente al RUC en Ecuador).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: el encabezado de la factura de Insumos del Pacífico S.A.S. incluye su NIT colombiano.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Sirve para identificar al proveedor colombiano en el expediente y en la orden de transferencia.</div>
+      </div>
+      <div class="term-source"><span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">RUC</span>
+        <span class="term-alias">Registro Único de Contribuyentes</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Número de 13 dígitos administrado por el SRI que identifica a toda persona o empresa que realiza actividades económicas en Ecuador.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: Plásticos Andinos Cía. Ltda. usa su RUC en la DAI ante el SENAE y en el Formulario 4580 ante el SRI.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Identifica al comprador ecuatoriano en el expediente y determina su récord de exención quincenal en el banco.</div>
+      </div>
+      <div class="term-source">Fuente: <a href="https://www.sri.gob.ec">SRI</a> <span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Nota de crédito</span>
+        <span class="term-alias">ajuste a favor</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Documento contable que emite el vendedor para anular total o parcialmente una factura ya emitida (por devolución, descuento posterior o error en precio).</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: si llegan envases dañados por $300, el proveedor emite una nota de crédito para rebajar el saldo por pagar.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el demo; si hubiera nota de crédito antes de pagar, cambiaría el monto neto a transferir.</div>
+      </div>
+      <div class="term-source"><span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Cuentas por pagar</span>
+        <span class="term-alias">pasivo con proveedores</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Registro contable de las deudas que una empresa tiene pendientes de pago con sus proveedores por bienes o servicios ya recibidos o facturados.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Ejemplo didáctico: al recibir la factura de Cali, la pyme registra USD 10.000 en cuentas por pagar hasta que ejecuta el wire.</div>
+        <div class="term-demo"><strong>En el demo:</strong> No aparece en el demo; el pre-vuelo ocurre justo antes de cancelar esa cuenta por pagar.</div>
+      </div>
+      <div class="term-source"><span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Flujo de caja</span>
+        <span class="term-alias">entradas y salidas de efectivo</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Movimiento real de dinero líquido que entra y sale de la empresa en un periodo. Importa porque impuestos y comisiones salen de caja hoy aunque luego se recuperen.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Por la ruta bancaria, salen de caja $10.000 + $350 de ISD + $97,96 de comisión (+ corresponsal); en aduana se pagan además FODINFA e IVA.</div>
+        <div class="term-demo"><strong>En el demo:</strong> El pre-vuelo evita sorpresas de liquidez mostrando el desembolso estimado antes de decidir. <span class="badge-warn">⚠ no verificado: tarifario de cuentas personas; el de empresas puede diferir. El corresponsal se cobra aparte, sin cifra publicada</span></div>
+      </div>
+      <div class="term-source"><span class="badge-warn">⚠ definición general, sin fuente oficial citada</span></div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Costo de aterrizaje</span>
+        <span class="term-alias">landed cost · término didáctico, no oficial</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Suma total de lo que cuesta poner un producto importado en la bodega local: precio de factura + flete + seguro + comisiones bancarias + ISD + tributos aduaneros no recuperables.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> En el demo: $10.000 de mercancía + $350 de ISD + $97,96 de wire + $50 de FODINFA = $10.497,96 sin corresponsal ni flete.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Ayuda al dueño de la pyme a ver que el costo real supera los $10.000 de la factura.</div>
+      </div>
+      <div class="term-source"><span class="badge-warn">⚠ definición general, sin fuente oficial citada (término didáctico, no oficial)</span></div>
+    </article>
+  </div>
+
+  <!-- TEMA 5: TÉRMINOS DE RUMICHACA -->
+  <div class="section-header" data-sec="Términos de Rumichaca">
+    <span class="sec-icon">🧭</span>
+    <h2>Términos de Rumichaca</h2>
+    <span class="section-count">5 términos</span>
+  </div>
+
+  <div class="terms-grid">
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Pre-vuelo</span>
+        <span class="term-alias">verificación previa</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Revisión estructurada antes de enviar dinero al exterior: extrae líneas de la factura, fija el ISD por código, compara rutas y alerta qué falta. La app nunca mueve plata.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Antes de transferir los USD 10.000, Rumichaca muestra el ISD estimado sin exención: $350 (frente a $500 si todo pagara 5%).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es el nombre del flujo completo que ofrece la aplicación.</div>
+      </div>
+      <div class="term-source">Fuente: especificación interna de Rumichaca</div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Expediente</span>
+        <span class="term-alias">paquete de respaldo</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Resumen descargable con las líneas de factura, subpartidas propuestas, tarifa ISD oficial aplicada, fuente y hora (<code>source + asOf</code>) de precios y comparación de rutas.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Incluye el detalle $150 (resina 2,5%) + $200 (envases 5%) y la cotización Belo/TRM del 28-nov.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Es el entregable final para que la persona decida, archive o comparta con su contador y agente de aduana.</div>
+      </div>
+      <div class="term-source">Fuente: especificación interna de Rumichaca</div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Ruta</span>
+        <span class="term-alias">canal de pago comparado</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Cada alternativa evaluada para hacer llegar el pago a Colombia: 1) Wire Banco Pichincha, 2) Fintech (simulada) y 3) Belo/COLt.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Para USD 10.000: Ruta 1 cobra $97,96 + corresponsal; Ruta 3 tiene brecha de 1,66% (≈ $166) frente a la TRM.</div>
+        <div class="term-demo"><strong>En el demo:</strong> Permite comparar costo total y riesgos en una vista. <span class="badge-warn">⚠ no verificado: Belo podría no servir para pagar a una S.A.S. (envíos locales a cuentas personales)</span></div>
+      </div>
+      <div class="term-source">Fuente: especificación interna de Rumichaca</div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">Fail-closed</span>
+        <span class="term-alias">READY / NEEDS_INPUT / BLOCKED / EXTRACTION_FAILED</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Regla de seguridad de código: si falta una fuente, una subpartida o un dato de mercado, la app se detiene («SIN FUENTE: no calculo») en lugar de inventar cifras. Usa 4 estados explícitos.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Si falta una subpartida o la cotización de Belo/TRM, no inventa montos: el análisis queda en <code>NEEDS_INPUT</code> (o la ruta Belo en <code>SIN FUENTE</code>).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Garantiza «el modelo lee, el código decide» sin alucinaciones de tarifas ni precios.</div>
+      </div>
+      <div class="term-source">Fuente: especificación interna de Rumichaca</div>
+    </article>
+
+    <article class="term">
+      <div class="term-head">
+        <span class="term-title">«Sin exención»</span>
+        <span class="term-alias">modo conservador por defecto</span>
+      </div>
+      <div class="term-body">
+        <p><strong>Qué es:</strong> Configuración por defecto de Rumichaca que calcula el ISD completo sin restar la exención quincenal de USD 1.446 (3 SBU), porque no es seguro que aplique o esté disponible en la quincena.</p>
+        <div class="term-example"><strong>Ejemplo:</strong> Con «sin exención», el demo da exactamente $350 ($150 + $200).</div>
+        <div class="term-demo"><strong>En el demo:</strong> Evita prometer un ahorro tributario no verificado; si se activa el toggle opcional, muestra el aviso «NO VERIFICADO».</div>
+      </div>
+      <div class="term-source">Fuente: especificación interna de Rumichaca · <a href="https://www.sri.gob.ec/impuesto-a-la-salida-de-divisas-isd">SRI ISD</a></div>
+    </article>
+  </div>
+
+  <!-- 4. QUÉ NO ESTÁ VERIFICADO + ÍNDICE ALFABÉTICO -->
+  <section class="end-page">
+    <div class="unverified-box">
+      <h2>Qué NO está verificado (lista de ⚠ pendientes)</h2>
+      <ul class="unverified-list">
+        <li><strong>Exención de USD 1.446 sobre importaciones:</strong> Es una inferencia nuestra (el art. 13 del Reglamento ISD no excluye importaciones al pagar por banco, pero no aplica si se presume pago desde el exterior); falta confirmación de un contador y regla oficial de reparto entre tasas mixtas (2,5% y 5%).</li>
+        <li><strong>Ruta Belo para proveedores persona jurídica (S.A.S.):</strong> Los envíos en moneda local de Belo van a «cuentas bancarias personales» (solo EE. UU. admite corporativas); falta validar si una S.A.S. colombiana puede recibirlos.</li>
+        <li><strong>COLt y funciones de Belo en cuentas de Ecuador:</strong> No se pudo confirmar si un usuario con cuenta ecuatoriana puede tener o intercambiar COLt, ni la tabla completa de funciones por país (depósito local / tarjeta).</li>
+        <li><strong>Costo del banco corresponsal y tiempo real del SWIFT CO↔EC:</strong> El tarifario de Pichincha indica que el corresponsal se cobra aparte sin publicar monto, y no hay tiempo verificado de liquidación.</li>
+        <li><strong>Cómo calcula el banco el ISD del 2,5% al transferir:</strong> Falta verificar si el banco exige la DAI o subpartida al momento de enviar el wire o cómo aplica la tarifa reducida en ventanilla/app.</li>
+        <li><strong>Contradicciones en la web de Pichincha y tarifario empresas:</strong> Una página de Pichincha aún menciona «$1.200 quincenales» y niega canales electrónicos, contradiciendo otra página oficial del mismo banco; además, el tarifario analizado es de personas (el de empresas/Cash Management puede diferir), falta verificar si Pichincha Colombia ($0) sigue operando y la nota (30) sobre Res. 138 aún no implementada.</li>
+        <li><strong>Fuentes leídas solo en resumen y definiciones generales:</strong> El informe CAMECOL completo (USD 1.949 M en 2025) y la página del BCE sobre criptoactivos se leyeron en resumen de buscador; conceptos estándar de contabilidad/pagos sin norma específica llevan «⚠ definición general».</li>
+      </ul>
+    </div>
+
+    <div class="index-box">
+      <h2>Índice alfabético de términos (62)</h2>
+      <div class="index-cols">
+        <div>Acuerdo MPCEI-2026-0043-A</div>
+        <div>Agente de aduana</div>
+        <div>Agente de retención / percepción</div>
+        <div>AML</div>
+        <div>Arancel / Ad valorem</div>
+        <div>Banco corresponsal</div>
+        <div>CAN</div>
+        <div>Capítulo</div>
+        <div>Certificado de origen</div>
+        <div>CIF</div>
+        <div>COLt</div>
+        <div>Comisión</div>
+        <div>Conciliación</div>
+        <div>Costo de aterrizaje</div>
+        <div>Crédito tributario</div>
+        <div>Cuentas por pagar</div>
+        <div>DAI</div>
+        <div>Declaración de cambio</div>
+        <div>Exención de 3 SBU / USD 1.446</div>
+        <div>Expediente</div>
+        <div>Exportación</div>
+        <div>Factura (comercial vs electrónica)</div>
+        <div>Fail-closed</div>
+        <div>Fintech</div>
+        <div>Flujo de caja</div>
+        <div>FOB</div>
+        <div>FODINFA</div>
+        <div>Formulario 4580</div>
+        <div>IMC</div>
+        <div>Importación</div>
+        <div>Incoterms</div>
+        <div>ISD</div>
+        <div>IVA en importación</div>
+        <div>KYC</div>
+        <div>Motivo de envío</div>
+        <div>Nacionalización / Desaduanización</div>
+        <div>NIT</div>
+        <div>Nota de crédito</div>
+        <div>On-ramp / Off-ramp</div>
+        <div>Origen de fondos</div>
+        <div>OUR / SHA</div>
+        <div>Pre-vuelo</div>
+        <div>Presunción de pago desde el exterior</div>
+        <div>Retención</div>
+        <div>RUC</div>
+        <div>Ruta</div>
+        <div>SBU</div>
+        <div>SENAE</div>
+        <div>«Sin exención»</div>
+        <div>Spread</div>
+        <div>SRI</div>
+        <div>Stablecoin</div>
+        <div>Subpartida arancelaria</div>
+        <div>SUCRE</div>
+        <div>SWIFT</div>
+        <div>Tarifa diferenciada</div>
+        <div>Tipo de cambio</div>
+        <div>Transferencia internacional / Wire</div>
+        <div>TRM</div>
+        <div>UAFE</div>
+        <div>USDT</div>
+        <div>Valor en aduana</div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>
