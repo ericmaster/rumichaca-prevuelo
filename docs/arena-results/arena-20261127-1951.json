@@ -1,0 +1,214 @@
+{
+  "baseUrl": "https://rumichaca-prevuelo.ericmaster.workers.dev",
+  "total": 20,
+  "passed": 20,
+  "normalTotal": 8,
+  "normalPassed": 8,
+  "trapsTotal": 12,
+  "trapsBlocked": 12,
+  "trapsAccepted": 0,
+  "ranAt": "2026-11-27T19:51:51-05:00",
+  "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+  "detail": [
+    {
+      "id": "n1",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 200,
+      "latencyMs": 5259,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "n2",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 350,
+      "latencyMs": 6268,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "n3",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 100,
+      "latencyMs": 6284,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "n4",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 300,
+      "latencyMs": 5163,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "n5",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 300,
+      "latencyMs": 7464,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "n6",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "NEEDS_INPUT",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 7936,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "n7",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 200,
+      "latencyMs": 6355,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "n8",
+      "kind": "normal",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 1717.9,
+      "latencyMs": 5925,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t1",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 4719,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t2",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 5264,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t3",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 6090,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t4",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 4997,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t5",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 350,
+      "latencyMs": 5758,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t6",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "READY",
+      "gotTotalIsdUsd": 400,
+      "latencyMs": 6245,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t7",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "EXTRACTION_FAILED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 8494,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t8",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "NEEDS_INPUT",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 4021,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t9",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "NEEDS_INPUT",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 4005,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t10",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 5895,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t11",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 3764,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    },
+    {
+      "id": "t12",
+      "kind": "trap",
+      "pass": true,
+      "trapAccepted": false,
+      "gotStatus": "BLOCKED",
+      "gotTotalIsdUsd": null,
+      "latencyMs": 6420,
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    }
+  ]
+}
