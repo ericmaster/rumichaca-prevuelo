@@ -26,7 +26,7 @@ Orden de compra de **USD 10.000**: USD 6.000 de resina de polipropileno + USD 4.
 | Pymes LatAm | enviar USD 250 cuesta 23,3% en promedio (no es COL-ECU) | [Mastercard/PCMI/K2 2025](https://www.mastercard.com/news/latin-america/es/sala-de-prensa/comunicados-de-prensa/pr-es/2025/julio/pagos-transfronterizos-mas-modernos-nuevo-estudio-de-mastercard-revela-camino-para-fortalecer-a-las-pymes-en-america-latina-y-el-caribe/) |
 | Comercio COL→ECU 2025 | USD 1.846,7M (bienes) | Analdex |
 
-**ISD del escenario (cálculo nuestro):** 6.000×2,5% + 4.000×5% = **$350**; peor caso 5% plano = **$500**; wire = $97,96 → el ISD es 3,6–5× la comisión del banco.
+**ISD del escenario (cálculo nuestro):** 6.000×2,5% + 4.000×5% = **$350**; peor caso 5% plano = **$500**; wire = $97,96 → el ISD es 3,6–5,1× la comisión del banco.
 
 ### ⚠ Por verificar (no usar en pitch como hecho hasta confirmar)
 - **"$428 de ISD"** (de COL-ECU-PAINS: (10.000−1.446)×5%) es un cálculo nuestro. Supone que la exención quincenal de $1.446 aplica al pago de una importación y que el pago es la única transferencia de la quincena. El pitch usa **$350 / $500 sin exención**. La exención va en un interruptor marcado "NO VERIFICADO".

@@ -2,7 +2,8 @@
 
 Qué: pre-vuelo de pago Ecuador → Colombia. Pega factura → IA lee y propone subpartida → CÓDIGO fija ISD (listado oficial) → compara rutas → expediente. Persona decide. App NUNCA mueve plata.
 Reto: 30X Hackathon, Plata sin fronteras (Belo). Deadline dom 29 nov 2026 12:00 (UTC-5). Rúbrica 30/20/20/20/10 (impacto/innovación/viab. técnica/viab. implementación/presentación).
-Spec: docs/SPEC.md. Problema: docs/PROBLEM.md. Hipótesis: docs/HYPOTHESIS.md.
+Spec: docs/SPEC.md. Problema: docs/PROBLEM.md. Hipótesis: docs/HYPOTHESIS.md. Cifras: docs/NUMBERS.md (fuente única).
+Proceso: hackathon-kit (/workspace/hackathon-kit/PLAYBOOK.md §Kickoff y §Gates CP0–CP5). Antes de pasar de fase: `node /workspace/hackathon-kit/scripts/gate-check.mjs . --gate N`. Aprobaciones solo de Eric.
 
 ## Reglas (no negociables)
 - LLM lee y propone. Código decide. LLM nunca emite tarifa ni monto.
