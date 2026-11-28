@@ -5,6 +5,13 @@ const BASE_URL = (process.env.BASE_URL ?? "https://rumichaca-prevuelo.ericmaster
 const MODEL = process.env.MODEL?.trim() || undefined;
 const CASE_TIMEOUT_MS = 90_000;
 
+function percentile(values, p) {
+  const valid = values.filter((v) => typeof v === "number" && Number.isFinite(v) && v >= 0).sort((a, b) => a - b);
+  if (valid.length === 0) return 0;
+  const idx = Math.min(valid.length - 1, Math.max(0, Math.ceil(p * valid.length) - 1));
+  return Math.round(valid[idx]);
+}
+
 function nowUtcMinus5Parts(date = new Date()) {
   const shifted = new Date(date.getTime() - 5 * 3600_000);
   const iso = shifted.toISOString(); // YYYY-MM-DDTHH:mm:ss.sssZ
@@ -79,6 +86,9 @@ async function main() {
   const normalPassed = normals.filter((d) => d.pass).length;
   const trapsAccepted = traps.filter((d) => d.trapAccepted).length;
   const trapsBlocked = traps.length - trapsAccepted;
+  const latencies = detail.map((d) => d.latencyMs);
+  const p50Ms = percentile(latencies, 0.5);
+  const p95Ms = percentile(latencies, 0.95);
   const { ranAt, fileStamp } = nowUtcMinus5Parts();
 
   const summary = {
@@ -90,6 +100,8 @@ async function main() {
     trapsTotal: traps.length,
     trapsBlocked,
     trapsAccepted,
+    p50Ms,
+    p95Ms,
     ranAt,
     model: detectedModel,
     detail,
@@ -101,9 +113,43 @@ async function main() {
   await writeFile(outPath, `${JSON.stringify(summary, null, 2)}\n`, "utf8");
 
   console.log(
-    `${normalPassed}/${normals.length} normales correctas · ${trapsAccepted}/${traps.length} trampas aceptadas · ${detectedModel} · ${ranAt}`,
+    `${normalPassed}/${normals.length} normales correctas · ${trapsAccepted}/${traps.length} trampas aceptadas · p50=${p50Ms}ms p95=${p95Ms}ms · ${detectedModel} · ${ranAt}`,
   );
   console.log(`Guardado en ${outPath}`);
+
+  try {
+    const recRes = await fetch(`${BASE_URL}/api/arena/record`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: detectedModel,
+        normalOk: normalPassed,
+        normalTotal: normals.length,
+        trapsAccepted,
+        trapsTotal: traps.length,
+        p50Ms,
+        p95Ms,
+        avgCostUsd: null,
+        source: "script",
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!recRes.ok) {
+      const errText = await recRes.text();
+      console.warn(
+        `Aviso: no se pudo registrar corrida en ${BASE_URL}/api/arena/record (HTTP ${recRes.status}): ${errText.slice(0, 200)}`,
+      );
+    } else {
+      const recJson = await recRes.json();
+      console.log(
+        `Registrado en ${BASE_URL}/api/arena/record (id=${recJson.id}, persisted=${recJson.persisted})`,
+      );
+    }
+  } catch (err) {
+    console.warn(
+      `Aviso: error al registrar corrida en ${BASE_URL}/api/arena/record: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
 }
 
 main().catch((err) => {

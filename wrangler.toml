@@ -8,3 +8,14 @@ binding = "AI"
 
 [observability]
 enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rumichaca-prevuelo"
+database_id = "c783a747-2b24-40b1-8985-f68d4798c6f3"
+
+[assets]
+directory = "./web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health"]
