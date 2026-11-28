@@ -21,11 +21,11 @@ Todo texto visible en app, README, deck, video y entrega debe respetar este glos
 - Superlativos o promesas sin fuente ("el mejor", "revolucionario", "100% infalible", "instantáneo")
 
 ## Pitch de UNA línea
-Rumichaca es el pre-vuelo de pagos Ecuador → Colombia donde el modelo lee la factura, el código decide el ISD y las rutas con fuentes oficiales, y la persona decide sin que la app mueva dinero.
+Rumichaca es el pre-vuelo de pagos Ecuador → Colombia donde el modelo lee la factura, el código decide el ISD con el listado oficial y compara rutas con fuentes citadas (la fintech es SIMULADA), y la persona decide sin que la app mueva dinero.
 
 ## Pitch de 3 líneas
-1. Una pyme en Ecuador que importa desde Colombia conoce la comisión del wire ($97,96 hasta USD 10.000), pero no el ISD exacto por subpartida ($350 a $500 en un caso de USD 10.000) ni qué documentos faltan antes de ir al banco.
-2. Rumichaca separa lectura de cálculo: la IA lee la factura y propone subpartidas, mientras el código fija el ISD con las 1.123 subpartidas del Acuerdo MPCEI-2026-0043-A, compara rutas con precios en vivo (Belo y TRM diaria) y arma el expediente; sin fuente, falla cerrado.
+1. Una pyme en Ecuador que importa desde Colombia conoce la comisión del wire ($97,96 hasta USD 10.000), pero no el ISD calculado sin exención por subpartida ($350 a $500 en un caso de USD 10.000) ni qué documentos faltan antes de ir al banco.
+2. Rumichaca separa lectura de cálculo: la IA lee la factura y propone subpartidas, mientras el código fija el ISD con las 1.123 subpartidas del Acuerdo MPCEI-2026-0043-A, compara rutas con fuentes citadas (la fintech es SIMULADA), precio Belo en vivo y TRM diaria, y arma el expediente; sin fuente, falla cerrado.
 3. La app nunca mueve dinero: entrega el expediente listo, registra la decisión con hash encadenado y expone en `/jurado` una arena de 20 casos (8 normales y 12 trampas) para probar los guardrails en vivo.
 
 ## Los 3 beats de demo (≤ 3:00)

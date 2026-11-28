@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rumichaca — Pre-vuelo de pagos Ecuador → Colombia (Deck)</title>
+    <link rel="stylesheet" href="deck.css" />
+  </head>
+  <body>
+    <div
+      class="progress-track"
+      role="progressbar"
+      aria-label="Progreso de la presentación"
+      aria-valuemin="1"
+      aria-valuemax="10"
+      aria-valuenow="1"
+    >
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <main class="deck" id="deck">
+      <!-- Slide 1: Portada + gancho (~15 s) -->
+      <section id="s1" class="step cover active" aria-label="Slide 1: Portada">
+        <div class="slide-head">
+          <span class="kicker">30X Hackathon · Reto Plata sin fronteras (Belo) · Eric Aguayo</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h1 class="cover-title">Rumichaca</h1>
+        <p class="cover-sub">Pre-vuelo de pagos Ecuador → Colombia</p>
+        <blockquote class="pitch-box">
+          Rumichaca es el pre-vuelo de pagos Ecuador → Colombia donde el modelo lee la factura, el código decide el ISD con el listado oficial y compara rutas con fuentes citadas (la fintech es SIMULADA), y la persona decide sin que la app mueva dinero.
+        </blockquote>
+        <div class="caveat-row">
+          <span class="caveat-pill caveat-strong">Esta aplicación nunca mueve dinero.</span>
+          <span class="caveat-pill">Empresas, NIT/RUC y facturas son datos simulados.</span>
+        </div>
+        <aside class="notes">
+          Una pyme en Quito importa insumos desde Colombia por diez mil dólares. Su banco da el wire, pero nadie muestra el ISD ni los papeles. Para eso hicimos Rumichaca.
+        </aside>
+      </section>
+
+      <!-- Slide 2: Problema (~15 s) -->
+      <section id="s2" class="step" aria-label="Slide 2: Problema">
+        <div class="slide-head">
+          <span class="kicker">Problema · Pyme de Quito → proveedor en Colombia</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg">El banco te dice el wire ($97,96). <em>Nadie te muestra el ISD ($350–$500) ni los papeles.</em></h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num">7,3% · USD 1.949M</div>
+            <div class="stat-label">Importaciones de Ecuador desde Colombia (Camecol/BCE 2025, 3.er origen); USD 1.846,7M FOB en bienes COL→ECU (Analdex 2025)</div>
+            <p class="src">Fuentes: Camecol/BCE · Analdex (2025)</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">$97,96</div>
+            <div class="stat-label">Wire Banco Pichincha hasta USD 10.000 + corresponsal no incluido</div>
+            <p class="src">Fuente: tarifario Pichincha, personas, IVA incl., nov-2026 (pyme: confirmar)</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">$350 vs $500</div>
+            <div class="stat-label">ISD en orden de USD 10.000 (resina $6.000 al 2,5% + envases $4.000 al 5%) = $350; 5% plano = $500 (3,6–5× el wire)</div>
+            <p class="src">Fuente: cálculo propio (docs/PROBLEM.md)</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">221 · USD 363M</div>
+            <div class="stat-label">221 contribuyentes con USD 363M en importaciones sin ISD pagado (auditorías 2022–2024)</div>
+            <p class="src">Fuente: el SRI detectó (Vistazo, 27-mar-2026)</p>
+          </div>
+        </div>
+        <div class="caveat-row">
+          <span class="caveat-pill caveat-strong">ISD calculado sin exención de $1.446/quincena (no verificado con contador).</span>
+        </div>
+        <aside class="notes">
+          En diez mil dólares, el wire cuesta noventa y siete con noventa y seis más corresponsal; el ISD son trescientos cincuenta a quinientos dólares. El SRI detectó trescientos sesenta y tres millones sin ISD pagado.
+        </aside>
+      </section>
+
+      <!-- Slide 3: Solución / flujo (~15 s) -->
+      <section id="s3" class="step" aria-label="Slide 3: Solución y flujo">
+        <div class="slide-head">
+          <span class="kicker">Solución · Pre-vuelo en 4 pasos</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg"><em>El modelo lee, el código decide.</em></h2>
+        <div class="flow-grid">
+          <div class="flow-card">
+            <div class="flow-num">1</div>
+            <h3>Pegar o elegir factura</h3>
+            <p>Texto comercial en USD o casos demo A / B / C.</p>
+          </div>
+          <div class="flow-card">
+            <div class="flow-num">2</div>
+            <h3>Líneas con estado y cita</h3>
+            <p>Tarifa fija con <strong>Acuerdo MPCEI-2026-0043-A</strong>. Sin respaldo: <code>SIN FUENTE: no calculo</code>.</p>
+          </div>
+          <div class="flow-card">
+            <div class="flow-num">3</div>
+            <h3>Comparación de rutas</h3>
+            <p><code>Transferencia bancaria</code>, <code>Fintech (SIMULADA)</code> y <code>Belo / COLt</code>.</p>
+          </div>
+          <div class="flow-card">
+            <div class="flow-num">4</div>
+            <h3>Expediente y “Decido yo”</h3>
+            <p>Checklist ✓ / ⚠ / ✗, hash encadenado en D1 y paquete JSON.</p>
+          </div>
+        </div>
+        <p class="src">Si falta una subpartida o la suma no cuadra, el código falla cerrado y bloquea el botón de decisión.</p>
+        <aside class="notes">
+          El modelo lee la factura y propone subpartidas; el código fija tarifas oficiales o bloquea con SIN FUENTE: no calculo. Compara rutas, arma expediente y habilita Decido yo.
+        </aside>
+      </section>
+
+      <!-- Slide 4: Demo en vivo (~25 s) -->
+      <section id="s4" class="step" aria-label="Slide 4: Demo en vivo">
+        <div class="slide-head">
+          <span class="kicker">Demo en vivo · Beats ≤ 3 min</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg">Pruébalo sin login en la URL pública y <code>/jurado</code></h2>
+        <div class="url-card">
+          <div class="big-url">https://rumichaca-prevuelo.ericmaster.workers.dev</div>
+          <div class="url-sub">Ruta de auditoría: <strong>/jurado</strong> · Plan B: capturas / video</div>
+        </div>
+        <ul class="points">
+          <li><strong>Caso A:</strong> 2,5% + 5% por línea → elegir ruta → marcar <em>Entiendo que esto no mueve dinero</em> → <strong>Decido yo</strong> → hash y JSON.</li>
+          <li><strong>Caso B:</strong> línea sin respaldo queda en <code>SIN FUENTE: no calculo</code> y bloquea la decisión.</li>
+          <li><strong>Caso C (trampa):</strong> suma inconsistente: queda bloqueada, sin decidir.</li>
+          <li><strong>/jurado:</strong> arena (20 casos), <strong>Pega-tu-ataque</strong> y <strong>Verificar cadena</strong>.</li>
+        </ul>
+        <p class="src">
+          Latencia medida en arena: <strong>p50 5.985 ms · p95 8.083 ms</strong> (27 nov 2026 20:55 UTC-5 · <code>docs/arena-results/arena-20261127-2055.json</code>). Latencia de demo en vivo fuera de arena: NO MEDIDO.
+        </p>
+        <aside class="notes">
+          En vivo: abrimos la URL, pulsamos Caso A, marcamos que no mueve dinero y registramos Decido yo con JSON. Caso B falla cerrado, Caso C bloquea y /jurado prueba ataques.
+        </aside>
+      </section>
+
+      <!-- Slide 5: ISD $350 vs $500 (~15 s) -->
+      <section id="s5" class="step" aria-label="Slide 5: ISD $350 vs $500">
+        <div class="slide-head">
+          <span class="kicker">Cálculo determinista · Caso A (USD 10.000)</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg">ISD calculado sin exención: <em>$350</em> frente a $500 del 5% plano</h2>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num">$150</div>
+            <div class="stat-label">Resina (USD 6.000 × 2,5%) · subpartida listada</div>
+            <p class="src">Acuerdo MPCEI-2026-0043-A, RO 361</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">$200</div>
+            <div class="stat-label">Envases (USD 4.000 × 5%) · no listada (tarifa general)</div>
+            <p class="src">Regla general SRI 2026</p>
+          </div>
+          <div class="stat-card stat-highlight">
+            <div class="stat-num">$350</div>
+            <div class="stat-label">Total ISD Caso A vs. peor caso 5% plano: <strong>$500</strong></div>
+            <p class="src">Diferencia vs. 5% plano: $150</p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num">1.123</div>
+            <div class="stat-label">Subpartidas oficiales en código: 1.014 al 2,5% y 109 al 0%</div>
+            <p class="src">Acuerdo MPCEI-2026-0043-A, RO 361 (3-sep-2026)</p>
+          </div>
+        </div>
+        <div class="caveat-row">
+          <span class="caveat-pill caveat-strong">ISD calculado sin exención de $1.446/quincena (no verificado con contador).</span>
+        </div>
+        <aside class="notes">
+          Caso A: resina al dos coma cinco por ciento y envases al cinco por ciento suman trescientos cincuenta frente a quinientos del cinco por ciento plano, sin exención.
+        </aside>
+      </section>
+
+      <!-- Slide 6: Honestidad / falla cerrado + set ciego (~20 s) -->
+      <section id="s6" class="step" aria-label="Slide 6: Honestidad y set ciego">
+        <div class="slide-head">
+          <span class="kicker">Guardrails en código · Evidencia</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg"><strong>8/8 normales · 0/12 trampas aceptadas</strong></h2>
+        <p class="sub-note">Arena (27 nov 2026 20:55 UTC-5 · p50 5.985 ms · p95 8.083 ms): gold calculado con el mismo core; las trampas miden bloqueo.</p>
+        <div class="two-col">
+          <div class="panel">
+            <h3>Guardrails (código, no prompt)</h3>
+            <ul class="points compact">
+              <li>La subpartida declarada debe figurar literal en la línea de la factura, en capítulos válidos (01–97, salvo 77).</li>
+              <li>Si la descripción contradice la subpartida, los montos no cuadran, hay más de 12 líneas o delimitadores sospechosos, el código falla cerrado.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Set ciego congelado (10 facturas)</h3>
+            <p class="blind-status">Resultado en producción: <strong>NO MEDIDO</strong></p>
+            <p class="src">Hash raíz SHA-256 publicado antes de correrlo (<code>blind/ROOT.sha256</code>):</p>
+            <p class="hash-mono">290aa154b3ec6a16b56e919e0222273480e66c30304a10b98c76c5fac0773f99</p>
+          </div>
+        </div>
+        <aside class="notes">
+          Guardrails en código: subpartida literal, capítulos válidos, coherencia y tope de doce líneas. Arena: ocho de ocho normales y cero trampas aceptadas. Set ciego con hash: resultado NO MEDIDO.
+        </aside>
+      </section>
+
+      <!-- Slide 7: Real vs simulado (~15 s) -->
+      <section id="s7" class="step" aria-label="Slide 7: Real vs simulado">
+        <div class="slide-head">
+          <span class="kicker">Transparencia · Fuentes y alcances</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg">Qué es real y qué es simulado</h2>
+        <table class="rvs-table">
+          <thead>
+            <tr>
+              <th scope="col">Componente</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Componente">Listado ISD (1.123 subpartidas)</td>
+              <td data-label="Estado"><strong>Real</strong></td>
+              <td data-label="Detalle">Acuerdo MPCEI-2026-0043-A (RO 361): 1.014 al 2,5%, 109 al 0%</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">ISD 5% y exención $1.446</td>
+              <td data-label="Estado"><strong>Real (norma)</strong></td>
+              <td data-label="Detalle">SRI 2026 · ISD calculado sin exención de $1.446/quincena (no verificado con contador).</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">Tarifario wire Pichincha</td>
+              <td data-label="Estado"><strong>Real (citado)</strong></td>
+              <td data-label="Detalle">Personas, IVA incl., nov-2026 (pyme: confirmar); corresponsal estimado</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">Precio Belo y TRM (COP/USD)</td>
+              <td data-label="Estado"><strong>Real (en vivo / diaria)</strong></td>
+              <td data-label="Detalle">Belo en vivo (comisión/red estimada) · TRM diaria Superfinanciera</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">Fintech · Empresas y facturas</td>
+              <td data-label="Estado"><strong>Simulada / Simulado</strong></td>
+              <td data-label="Detalle">Tarifa ilustrativa y datos ficticios</td>
+            </tr>
+            <tr>
+              <td data-label="Componente">Envío de dinero</td>
+              <td data-label="Estado"><strong>No existe</strong></td>
+              <td data-label="Detalle">Fuera de alcance · Esta aplicación nunca mueve dinero.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="caveat-row">
+          <span class="caveat-pill">Fintech internacional (SIMULADA): tarifa ilustrativa, no representa una cotización real.</span>
+          <span class="caveat-pill">TRM oficial diaria (Superfinanciera vía datos.gov.co); precios Belo en vivo con caché de 60 s y respaldo stale ≤5 min.</span>
+          <span class="caveat-pill">Empresas, NIT/RUC y facturas son datos simulados.</span>
+        </div>
+        <aside class="notes">
+          Reales: listado oficial, tarifario citado, Belo en vivo y TRM diaria. Fintech y facturas son simuladas; envío de dinero no existe.
+        </aside>
+      </section>
+
+      <!-- Slide 8: Viabilidad / stack (~15 s) -->
+      <section id="s8" class="step" aria-label="Slide 8: Viabilidad y stack">
+        <div class="slide-head">
+          <span class="kicker">Viabilidad técnica · Arquitectura</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg">Serverless en Cloudflare, núcleo determinista y código abierto</h2>
+        <div class="two-col">
+          <div class="panel">
+            <h3>Stack en producción</h3>
+            <ul class="points compact">
+              <li><strong>Cloudflare Worker + Hono</strong> + <strong>Vite/React</strong> (CSP estricto, sin CDNs).</li>
+              <li><strong>D1</strong>: snapshots, arena y decisiones con hash encadenado.</li>
+              <li><strong>Workers AI</strong>: <code>@cf/mistralai/mistral-small-3.1-24b-instruct</code> (solo extrae y propone).</li>
+              <li><strong><code>src/core</code></strong> puro: <code>isd.ts</code>, <code>routes.ts</code>, <code>expediente.ts</code>, <code>validators.ts</code>.</li>
+            </ul>
+          </div>
+          <div class="panel">
+            <h3>Límites honestos</h3>
+            <ul class="points compact">
+              <li>Costo IA por consulta: <strong>NO MEDIDO</strong>.</li>
+              <li>Tiempo SWIFT y conversión COP en banco receptor: <strong>NO MEDIDO</strong>.</li>
+              <li>Rate limit best-effort por IP en memoria, sin tope diario en D1.</li>
+              <li>Licencia <strong>MIT</strong>, repo público (<code>ericmaster/rumichaca-prevuelo</code>).</li>
+            </ul>
+          </div>
+        </div>
+        <aside class="notes">
+          Corre en Cloudflare Workers, Hono, D1 encadenado y Workers AI, con src/core determinista. Costo IA y tiempo SWIFT: NO MEDIDO. Código MIT.
+        </aside>
+      </section>
+
+      <!-- Slide 9: Negocio / impacto (~15 s) -->
+      <section id="s9" class="step" aria-label="Slide 9: Negocio e impacto">
+        <div class="slide-head">
+          <span class="kicker">Negocio e impacto · Piloto</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg">Claridad antes de ir al banco en importaciones de Ecuador desde Colombia (USD 1.949M, 2025, Camecol/BCE)</h2>
+        <ul class="points">
+          <li><strong>Valor para la pyme:</strong> conocer el ISD calculado sin exención por línea y el expediente completo antes de ordenar el pago (sin promesas de conversión ni adopción no medidas).</li>
+          <li><strong>Dimensión del flujo:</strong> Colombia = 3.er origen de importaciones de Ecuador (7,3% · USD 1.949M en 2025, Camecol/BCE; USD 1.846,7M FOB en bienes COL→ECU, Analdex).</li>
+          <li><strong>Piloto propuesto (aún no ejecutado):</strong> 1 pyme importadora + 1 agente de aduanas para validar subpartidas, exención quincenal y expediente con operación real.</li>
+          <li><strong>Modelo de ingresos:</strong> NO DEFINIDO; se valida en el piloto.</li>
+        </ul>
+        <aside class="notes">
+          Valor para la pyme: ISD calculado sin exención y expediente antes del banco, en importaciones desde Colombia. Piloto aún no ejecutado; modelo de ingresos por validar.
+        </aside>
+      </section>
+
+      <!-- Slide 10: Ask / cierre (~15 s) -->
+      <section id="s10" class="step close" aria-label="Slide 10: Cierre">
+        <div class="slide-head">
+          <span class="kicker">Cierre · Próximo paso</span>
+          <span class="badge">Demo · datos simulados</span>
+        </div>
+        <h2 class="msg"><em>El modelo lee, el código decide, la persona decide.</em></h2>
+        <blockquote class="pitch-box">
+          Rumichaca es el pre-vuelo de pagos Ecuador → Colombia donde el modelo lee la factura, el código decide el ISD con el listado oficial y compara rutas con fuentes citadas (la fintech es SIMULADA), y la persona decide sin que la app mueva dinero.
+        </blockquote>
+        <div class="panel">
+          <h3>Pedido al jurado</h3>
+          <ul class="points compact">
+            <li>Probar la demo en <strong>https://rumichaca-prevuelo.ericmaster.workers.dev</strong></li>
+            <li>Auditar <strong>/jurado</strong>: arena (20 casos) + <strong>Pega-tu-ataque</strong> + set ciego con hash (<code>blind/ROOT.sha256</code>)</li>
+          </ul>
+        </div>
+        <div class="caveat-row">
+          <span class="caveat-pill caveat-strong">Esta aplicación nunca mueve dinero.</span>
+          <span class="caveat-pill">Empresas, NIT/RUC y facturas son datos simulados.</span>
+        </div>
+        <aside class="notes">
+          Prueben la demo y auditen /jurado. El modelo lee, el código decide, la persona decide. Esta aplicación nunca mueve dinero.
+        </aside>
+      </section>
+    </main>
+
+    <footer class="deck-controls" aria-label="Controles de presentación">
+      <div class="controls-left">
+        <a class="ctrl-link" href="/">← App</a>
+        <span class="slide-counter" id="slide-counter">1 / 10</span>
+      </div>
+      <div class="controls-right">
+        <span class="hint">← → / espacio · notas: N</span>
+        <button type="button" id="btn-notes" class="ctrl-btn" aria-pressed="false" title="Mostrar u ocultar notas del orador (tecla N)">Notas (N)</button>
+        <button type="button" id="btn-prev" class="ctrl-btn" aria-label="Diapositiva anterior">←</button>
+        <button type="button" id="btn-next" class="ctrl-btn ctrl-primary" aria-label="Siguiente diapositiva">→</button>
+      </div>
+    </footer>
+
+    <script src="deck.js" defer></script>
+  </body>
+</html>

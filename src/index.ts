@@ -298,6 +298,7 @@ const BlindRecordBodySchema = z
 
 app.get("/health", (c) => c.json({ ok: true, name: "rumichaca-prevuelo", ts: new Date().toISOString() }));
 app.get("/api/health", (c) => c.json({ ok: true }));
+app.get("/deck", (c) => c.redirect("/deck/", 302));
 
 app.get("/api/prices", async (c) => {
   if (!readLimiter.check(getClientIp(c))) {

@@ -1,4 +1,4 @@
-# Rumichaca — pre-vuelo de pago COL↔ECU
+# Rumichaca — pre-vuelo de pago Ecuador → Colombia
 
 > El modelo lee, el código decide. **Esta aplicación nunca mueve dinero.**
 

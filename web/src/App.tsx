@@ -43,6 +43,7 @@ export function App() {
           >
             Jurado
           </a>
+          <a href="/deck/">Deck</a>
         </nav>
       </header>
       <main>{isJurado ? <JuradoPage /> : <PreflightPage />}</main>

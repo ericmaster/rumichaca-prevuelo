@@ -1,6 +1,6 @@
 # AGENTS.md — Rumichaca
 
-Qué: pre-vuelo de pago COL↔ECU. Pega factura → IA lee y propone subpartida → CÓDIGO fija ISD (listado oficial) → compara rutas → expediente. Persona decide. App NUNCA mueve plata.
+Qué: pre-vuelo de pago Ecuador → Colombia. Pega factura → IA lee y propone subpartida → CÓDIGO fija ISD (listado oficial) → compara rutas → expediente. Persona decide. App NUNCA mueve plata.
 Reto: 30X Hackathon, Plata sin fronteras (Belo). Deadline dom 29 nov 2026 12:00 (UTC-5). Rúbrica 30/20/20/20/10 (impacto/innovación/viab. técnica/viab. implementación/presentación).
 Spec: docs/SPEC.md. Problema: docs/PROBLEM.md. Hipótesis: docs/HYPOTHESIS.md.
 
