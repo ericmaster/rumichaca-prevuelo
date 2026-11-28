@@ -37,7 +37,7 @@ export type ExtractResponse =
     };
 
 export type PreviewDoc =
-  | { kind: "pdf"; url: string; fileName: string; sizeBytes: number }
+  | { kind: "pdf"; url: string; fileName: string; sizeBytes: number; thumbUrl?: string }
   | { kind: "image"; url: string; fileName: string; sizeBytes: number }
   | { kind: "generated"; label: string };
 

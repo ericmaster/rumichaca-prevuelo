@@ -1,18 +1,78 @@
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
+}
+
 :root {
-  --bg: #fafafa;
-  --surface: #ffffff;
-  --ink: #111827;
-  --muted: #374151;
-  --border: #d1d5db;
-  --accent: #4338ca;
-  --accent-strong: #312e81;
-  --accent-soft: #eef2ff;
-  --danger: #991b1b;
-  --danger-bg: #fef2f2;
-  --danger-border: #fecaca;
-  --warn: #92400e;
-  --warn-bg: #fffbeb;
-  --warn-border: #fde68a;
+  --bg: #F5F2EC;
+  --surface: #FFFFFF;
+  --surface-2: #EFEAE1;
+  --ink: #1C211F;
+  --muted: #5A615D;
+  --border: #DDD6CA;
+  --accent: #1F4D3F;
+  --accent-strong: #163A30;
+  --accent-soft: #E7F0EC;
+  --terracotta: #A4532B;
+  --danger: #9B2C1F;
+  --danger-bg: #F8E3DE;
+  --danger-border: #E5B5AA;
+  --warn: #8A5A00;
+  --warn-bg: #FBF1D9;
+  --warn-border: #E8D19A;
+  --sim-bg: #E9E4D8;
+  --sim-line: #8F8676;
 }
 
 * {
@@ -30,7 +90,7 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -42,7 +102,7 @@ body {
   left: 0;
   right: 0;
   height: 4px;
-  background: #e5e7eb;
+  background: var(--border);
   z-index: 50;
 }
 
@@ -63,7 +123,7 @@ body {
   max-width: 1200px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 1.5rem 1.15rem calc(8rem + env(safe-area-inset-bottom, 0px));
+  padding: 1.5rem 1.25rem calc(8rem + env(safe-area-inset-bottom, 0px));
   flex-direction: column;
   justify-content: center;
   gap: 1rem;
@@ -79,14 +139,28 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem 1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .kicker {
-  font-size: clamp(0.78rem, 1.25vw, 1rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: clamp(0.78rem, 1.2vw, 0.96rem);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--accent);
+}
+
+.kicker::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: url("/favicon.svg") center/contain no-repeat;
 }
 
 .badge {
@@ -95,30 +169,31 @@ body {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--warn);
-  background: var(--warn-bg);
-  border: 1px solid var(--warn-border);
+  color: var(--ink);
+  background: var(--sim-bg);
+  border: 1px dashed var(--sim-line);
   padding: 0.2rem 0.65rem;
-  border-radius: 999px;
+  border-radius: 6px;
 }
 
 .cover-title {
-  font-size: clamp(2.5rem, 7.5vw, 5.5rem);
-  font-weight: 800;
+  font-size: clamp(2.5rem, 7vw, 5.25rem);
+  font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.03em;
+  color: var(--ink);
 }
 
 .cover-sub {
-  font-size: clamp(1.3rem, 3.2vw, 2.35rem);
-  font-weight: 700;
+  font-size: clamp(1.3rem, 3vw, 2.25rem);
+  font-weight: 600;
   color: var(--accent);
   line-height: 1.2;
 }
 
 h2.msg {
-  font-size: clamp(1.45rem, 3.8vw, 2.9rem);
-  font-weight: 800;
+  font-size: clamp(1.45rem, 3.6vw, 2.75rem);
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -129,18 +204,18 @@ h2.msg em {
 }
 
 h3 {
-  font-size: clamp(1.05rem, 1.8vw, 1.35rem);
-  font-weight: 700;
+  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+  font-weight: 600;
   margin-bottom: 0.4rem;
 }
 
 .pitch-box {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 6px solid var(--accent);
-  border-radius: 0 12px 12px 0;
-  padding: clamp(0.9rem, 2vw, 1.5rem);
-  font-size: clamp(1.05rem, 2vw, 1.55rem);
+  border-left: 5px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  padding: clamp(0.9rem, 2vw, 1.45rem);
+  font-size: clamp(1.05rem, 1.9vw, 1.45rem);
   font-weight: 500;
   line-height: 1.45;
 }
@@ -163,7 +238,7 @@ h3 {
 }
 
 .sub-note {
-  font-size: clamp(0.95rem, 1.45vw, 1.18rem);
+  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
   font-weight: 500;
   color: var(--muted);
   line-height: 1.35;
@@ -184,8 +259,8 @@ h3 {
 .stat-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: clamp(0.85rem, 1.8vw, 1.35rem);
+  border-radius: 10px;
+  padding: clamp(0.85rem, 1.8vw, 1.3rem);
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -197,14 +272,16 @@ h3 {
 }
 
 .stat-num {
-  font-size: clamp(1.75rem, 4.2vw, 3.35rem);
-  font-weight: 800;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.7rem, 4vw, 3.1rem);
+  font-weight: 600;
   line-height: 1.05;
   color: var(--accent-strong);
 }
 
 .stat-label {
-  font-size: clamp(0.95rem, 1.45vw, 1.18rem);
+  font-size: clamp(0.95rem, 1.4vw, 1.15rem);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -224,7 +301,7 @@ h3 {
 .flow-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-top: 5px solid var(--accent);
+  border-top: 4px solid var(--accent);
   border-radius: 10px;
   padding: 1rem;
   display: flex;
@@ -233,34 +310,36 @@ h3 {
 }
 
 .flow-num {
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 1.65rem;
+  font-weight: 600;
   color: var(--accent);
   line-height: 1;
 }
 
 .flow-card p {
-  font-size: clamp(0.92rem, 1.35vw, 1.08rem);
+  font-size: clamp(0.92rem, 1.3vw, 1.05rem);
   color: var(--muted);
 }
 
 .url-card {
   background: var(--accent-soft);
-  border: 1.5px solid var(--accent);
-  border-radius: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
   padding: 0.9rem 1.15rem;
 }
 
 .big-url {
-  font-size: clamp(1rem, 2.3vw, 1.85rem);
-  font-weight: 800;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: clamp(1rem, 2.2vw, 1.75rem);
+  font-weight: 600;
   color: var(--accent-strong);
   overflow-wrap: anywhere;
 }
 
 .url-sub {
   margin-top: 0.3rem;
-  font-size: clamp(0.88rem, 1.3vw, 1.08rem);
+  font-size: clamp(0.88rem, 1.25vw, 1.05rem);
   color: var(--ink);
 }
 
@@ -274,12 +353,12 @@ h3 {
 .points li {
   position: relative;
   padding-left: 1.35rem;
-  font-size: clamp(0.98rem, 1.65vw, 1.3rem);
+  font-size: clamp(0.98rem, 1.6vw, 1.25rem);
   line-height: 1.4;
 }
 
 .points.compact li {
-  font-size: clamp(0.92rem, 1.35vw, 1.12rem);
+  font-size: clamp(0.92rem, 1.3vw, 1.08rem);
 }
 
 .points li::before {
@@ -287,10 +366,10 @@ h3 {
   position: absolute;
   left: 0;
   top: 0.55em;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: var(--accent);
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--terracotta);
 }
 
 .two-col {
@@ -302,7 +381,7 @@ h3 {
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: clamp(0.9rem, 1.8vw, 1.3rem);
   display: flex;
   flex-direction: column;
@@ -310,28 +389,29 @@ h3 {
 }
 
 .blind-status {
-  font-size: clamp(1.25rem, 2.4vw, 1.85rem);
-  font-weight: 800;
+  font-size: clamp(1.2rem, 2.2vw, 1.75rem);
+  font-weight: 700;
   color: var(--danger);
 }
 
 .hash-mono,
 code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 code {
-  font-size: 0.92em;
-  background: #f3f4f6;
-  padding: 0.08rem 0.3rem;
+  font-size: 0.9em;
+  background: var(--surface-2);
+  padding: 0.1rem 0.35rem;
   border-radius: 4px;
   overflow-wrap: anywhere;
 }
 
 .hash-mono {
-  font-size: clamp(0.8rem, 1.15vw, 1rem);
-  font-weight: 600;
-  background: #f3f4f6;
+  font-size: clamp(0.8rem, 1.1vw, 0.96rem);
+  font-weight: 500;
+  background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.65rem 0.75rem;
@@ -345,13 +425,13 @@ code {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
-  font-size: clamp(0.86rem, 1.25vw, 1.04rem);
+  font-size: clamp(0.86rem, 1.2vw, 1rem);
 }
 
 .rvs-table th,
 .rvs-table td {
   text-align: left;
-  padding: 0.5rem 0.7rem;
+  padding: 0.55rem 0.75rem;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
@@ -361,9 +441,9 @@ code {
 }
 
 .rvs-table th {
-  background: #f3f4f6;
-  color: var(--muted);
-  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .rubric-bar {
@@ -371,8 +451,8 @@ code {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.65rem 0.9rem;
-  font-size: clamp(0.85rem, 1.25vw, 1.05rem);
-  font-weight: 700;
+  font-size: clamp(0.85rem, 1.2vw, 1.02rem);
+  font-weight: 600;
   color: var(--accent-strong);
 }
 
@@ -380,10 +460,10 @@ code {
   display: none;
   margin-top: 0.5rem;
   padding: 0.85rem 1rem;
-  background: #f3f4f6;
+  background: var(--surface-2);
   border-left: 4px solid var(--accent);
   border-radius: 0 8px 8px 0;
-  font-size: clamp(0.9rem, 1.25vw, 1.05rem);
+  font-size: clamp(0.9rem, 1.2vw, 1.02rem);
   color: var(--ink);
   line-height: 1.45;
 }
@@ -397,7 +477,7 @@ body.show-notes .notes {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--surface);
   border-top: 1px solid var(--border);
   padding: 0.45rem 0.9rem;
   display: flex;
@@ -423,17 +503,18 @@ body.show-notes .notes {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .ctrl-link:hover {
-  background: #f3f4f6;
+  background: var(--surface-2);
   color: var(--ink);
 }
 
 .slide-counter {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -470,7 +551,11 @@ body.show-notes .notes {
 .ctrl-primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: #FFFFFF;
+}
+
+.ctrl-primary:hover {
+  background: var(--accent-strong);
 }
 
 .ctrl-btn:focus-visible,
@@ -551,7 +636,7 @@ body.show-notes .notes {
 }
 
 body.print-mode {
-  background: #1f2937;
+  background: #1C211F;
   overflow: auto;
 }
 

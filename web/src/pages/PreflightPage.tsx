@@ -42,7 +42,10 @@ function detectMime(file: File): "application/pdf" | "image/jpeg" | "image/png" 
 function getInitialSearchState() {
   const params = new URLSearchParams(window.location.search);
   const devMode = params.get("dev") === "texto";
-  const fixtureMode = params.get("fixture") === "demo";
+  const isLocalHost =
+    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+  const isViteDev = Boolean((import.meta as { env?: { DEV?: boolean } }).env?.DEV);
+  const fixtureMode = (isViteDev || isLocalHost) && params.get("fixture") === "demo";
   const rawStep = Number(params.get("step") ?? "1");
   const fixtureStep: StepNumber =
     fixtureMode && (rawStep === 2 || rawStep === 3 || rawStep === 4) ? rawStep : 2;
@@ -74,6 +77,7 @@ export function PreflightPage() {
           url: "/samples/factura-resinas-andinas.pdf",
           fileName: "factura-resinas-andinas.pdf",
           sizeBytes: 88000,
+          thumbUrl: "/samples/factura-resinas-andinas-thumb.png",
         }
       : null,
   );

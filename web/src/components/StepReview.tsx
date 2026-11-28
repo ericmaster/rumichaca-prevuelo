@@ -112,12 +112,22 @@ export function StepReview({
 
           {preview.kind === "pdf" && (
             <div className="preview-pdf-wrap">
-              <embed
-                src={`${preview.url}#toolbar=0&navpanes=0&view=FitH`}
-                type="application/pdf"
-                className="preview-pdf"
-                title={`Vista previa PDF ${preview.fileName}`}
-              />
+              {preview.thumbUrl ? (
+                <div className="preview-frame-wrap">
+                  <img
+                    src={preview.thumbUrl}
+                    alt={`Primera página de ${preview.fileName}`}
+                    className="preview-image"
+                  />
+                </div>
+              ) : (
+                <embed
+                  src={`${preview.url}#toolbar=0&navpanes=0&view=FitH`}
+                  type="application/pdf"
+                  className="preview-pdf"
+                  title={`Vista previa PDF ${preview.fileName}`}
+                />
+              )}
               <a
                 href={preview.url}
                 target="_blank"

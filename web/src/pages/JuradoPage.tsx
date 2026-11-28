@@ -67,7 +67,7 @@ export function JuradoPage() {
           if (!res.ok) {
             httpErrorCount++;
             const errJson = await res.json().catch(() => ({}));
-            const failItem: ArenaCaseRunResult = {
+            collected.push({
               id: c.id,
               kind: c.kind,
               pass: false,
@@ -79,8 +79,7 @@ export function JuradoPage() {
                 typeof errJson?.error === "string" ? errJson.error : `HTTP ${res.status}`,
               latencyMs: 0,
               model: "default",
-            };
-            collected.push(failItem);
+            });
           } else {
             const item = (await res.json()) as ArenaCaseRunResult;
             if (item.runId && !runId) runId = item.runId;
@@ -201,8 +200,16 @@ export function JuradoPage() {
   const beloIs429 = Boolean(beloError && beloError.includes("429"));
 
   return (
-    <>
-      <h1>Evaluación /jurado</h1>
+    <div className="step-section">
+      <div className="section-head-row">
+        <div>
+          <h1>Evaluación /jurado</h1>
+          <p className="subtitle">
+            Auditoría pública de guardrails, arena de trampas, set ciego congelado y trazabilidad D1.
+          </p>
+        </div>
+        <span className="badge badge-sim">Solo lectura · sin login</span>
+      </div>
 
       {loadErr && (
         <div className="banner-error" role="alert">
@@ -210,38 +217,52 @@ export function JuradoPage() {
         </div>
       )}
 
-      <p className="headline" aria-live="polite">
-        {latest
-          ? `${latest.normalOk}/${latest.normalTotal} normales · ${latest.trapsAccepted}/${latest.trapsTotal} trampas aceptadas · ${formatUtc5Date(latest.createdAt)}`
-          : "NO MEDIDO"}
-      </p>
-      {latest && (
-        <p className="muted" style={{ marginTop: "-0.5rem", marginBottom: "1rem" }}>
-          origen: {latest.source} · modelo {latest.model} · set {shortHash(latest.setHash)}
-        </p>
-      )}
+      <div className="isd-hero-card">
+        <div className="isd-hero-main">
+          <div className="isd-hero-label">Titular de arena</div>
+          <p className="headline mono" aria-live="polite" style={{ margin: "6px 0" }}>
+            {latest
+              ? `${latest.normalOk}/${latest.normalTotal} normales · ${latest.trapsAccepted}/${latest.trapsTotal} trampas aceptadas · ${formatUtc5Date(latest.createdAt)}`
+              : "NO MEDIDO"}
+          </p>
+          {latest && (
+            <p className="muted mono" style={{ margin: 0 }}>
+              origen: {latest.source} · modelo {latest.model} · set {shortHash(latest.setHash)}
+            </p>
+          )}
+        </div>
+        <div className="isd-hero-side">
+          <span className={`badge ${latest ? "badge-ok" : "badge-warn"}`}>
+            {latest ? "Corrida registrada" : "Sin corrida en DB local"}
+          </span>
+        </div>
+      </div>
+
       {setMismatch && (
         <div className="banner-error" role="alert">
-          ⚠ Set desactualizado: el titular corresponde a un setHash distinto al actual.
+          Set desactualizado: el titular corresponde a un setHash distinto al actual.
         </div>
       )}
 
-      <section aria-labelledby="sec-arena">
-        <h2 id="sec-arena">Arena ({data?.arena.casesTotal ?? 20} casos)</h2>
-        <p className="muted" style={{ marginBottom: "0.75rem" }}>
-          Nota: gold calculado con el mismo core; las trampas miden bloqueo.
-        </p>
-        <div className="btn-row">
+      <section className="domain-block" aria-labelledby="sec-arena">
+        <div className="domain-head">
+          <h2 id="sec-arena">Arena ({data?.arena.casesTotal ?? 20} casos)</h2>
+          <span className="muted">
+            Nota: gold calculado con el mismo core; las trampas miden bloqueo.
+          </span>
+        </div>
+
+        <div className="btn-row" style={{ alignItems: "center" }}>
           <button
             type="button"
-            className="primary"
+            className="btn btn-primary"
             disabled={arenaRunning}
             onClick={() => void handleRunArena()}
           >
             {arenaRunning ? "Corriendo arena…" : "Correr arena ahora"}
           </button>
           {(arenaRunning || arenaResults.length > 0) && (
-            <span className="status-line" style={{ margin: 0 }}>
+            <span className="muted mono">
               {liveNormalsOk}/{liveNormalsTotal} normales · {liveTrapsAccepted}/{liveTrapsTotal}{" "}
               trampas aceptadas ({arenaResults.length}/{arenaCases.length || 20})
               {liveHttpErrors > 0 ? ` · ${liveHttpErrors} error(es) HTTP` : ""}
@@ -264,7 +285,7 @@ export function JuradoPage() {
                   <th scope="col">Caso</th>
                   <th scope="col">Resultado</th>
                   <th scope="col">Estado</th>
-                  <th scope="col">Latencia</th>
+                  <th scope="col" className="num">Latencia</th>
                 </tr>
               </thead>
               <tbody>
@@ -274,13 +295,17 @@ export function JuradoPage() {
                     <tr key={r.id}>
                       <td data-label="Caso">{meta ? meta.title : r.id}</td>
                       <td data-label="Resultado">
-                        <span className={`badge ${r.pass ? "badge-best" : "badge-bad"}`}>
-                          {r.httpError ? "ERROR" : r.pass ? "✓" : "✗"}
+                        <span className={`badge ${r.pass ? "badge-ok" : "badge-block"}`}>
+                          {r.httpError ? "ERROR" : r.pass ? "PASA" : "FALLA"}
                         </span>
                         {r.reasonIfFail && <span className="cite">{r.reasonIfFail}</span>}
                       </td>
-                      <td data-label="Estado">{r.httpError ? "HTTP_ERROR" : r.gotStatus}</td>
-                      <td data-label="Latencia">{formatMs(r.latencyMs)}</td>
+                      <td data-label="Estado" className="mono">
+                        {r.httpError ? "HTTP_ERROR" : r.gotStatus}
+                      </td>
+                      <td data-label="Latencia" className="num mono">
+                        {formatMs(r.latencyMs)}
+                      </td>
                     </tr>
                   );
                 })}
@@ -290,28 +315,31 @@ export function JuradoPage() {
         )}
       </section>
 
-      <section aria-labelledby="sec-counters">
-        <h2 id="sec-counters">Contadores</h2>
+      <section className="domain-block" aria-labelledby="sec-counters">
+        <div className="domain-head">
+          <h2 id="sec-counters">Contadores</h2>
+          <span className="muted">Métricas registradas en D1</span>
+        </div>
         <div className="stats-grid">
           <div className="stat">
             <span className="muted">Analizadas</span>
-            <div className="stat-val">{data?.counters.analysesTotal ?? 0}</div>
+            <div className="stat-val mono">{data?.counters.analysesTotal ?? 0}</div>
           </div>
           <div className="stat">
             <span className="muted">Líneas con fuente</span>
-            <div className="stat-val">{data?.counters.linesSourced ?? 0}</div>
+            <div className="stat-val mono">{data?.counters.linesSourced ?? 0}</div>
           </div>
           <div className="stat">
             <span className="muted">Líneas bloqueadas</span>
-            <div className="stat-val">{data?.counters.linesBlocked ?? 0}</div>
+            <div className="stat-val mono">{data?.counters.linesBlocked ?? 0}</div>
           </div>
           <div className="stat">
             <span className="muted">Decisiones</span>
-            <div className="stat-val">{data?.counters.decisionsTotal ?? 0}</div>
+            <div className="stat-val mono">{data?.counters.decisionsTotal ?? 0}</div>
           </div>
           <div className="stat">
             <span className="muted">Latencia p50 / p95</span>
-            <div className="stat-val">
+            <div className="stat-val mono">
               {data?.counters.p50Ms !== null && data?.counters.p50Ms !== undefined
                 ? `${formatMs(data.counters.p50Ms)} / ${formatMs(data.counters.p95Ms)}`
                 : "NO MEDIDO"}
@@ -319,15 +347,15 @@ export function JuradoPage() {
           </div>
           <div className="stat">
             <span className="muted">Costo por consulta</span>
-            <div className="stat-val">
+            <div className="stat-val mono">
               {data?.counters.avgCostUsd !== null && data?.counters.avgCostUsd !== undefined
                 ? formatUsd(data.counters.avgCostUsd)
-                : "costo: NO MEDIDO"}
+                : "NO MEDIDO"}
             </div>
           </div>
         </div>
         {data && (
-          <p className="muted">
+          <p className="muted mono" style={{ margin: 0 }}>
             Último asOf precios — Belo:{" "}
             {data.prices.belo.asOf
               ? formatUtc5Date(data.prices.belo.asOf)
@@ -349,8 +377,11 @@ export function JuradoPage() {
       </section>
 
       {data && (
-        <section aria-labelledby="sec-rvs">
-          <h2 id="sec-rvs">Real vs simulado</h2>
+        <section className="domain-block" aria-labelledby="sec-rvs">
+          <div className="domain-head">
+            <h2 id="sec-rvs">Real vs simulado</h2>
+            <span className="muted">Transparencia de fuentes y alcances</span>
+          </div>
           <div className="table-wrap">
             <table>
               <caption className="sr-only">Matriz de componentes reales y simulados</caption>
@@ -366,7 +397,17 @@ export function JuradoPage() {
                   <tr key={row.component}>
                     <td data-label="Componente">{row.component}</td>
                     <td data-label="Estado">
-                      <strong>{row.status}</strong>
+                      <span
+                        className={`chip ${
+                          row.status.toLowerCase().includes("simul")
+                            ? "chip-sim"
+                            : row.status.toLowerCase().includes("no existe")
+                              ? "chip-block"
+                              : "chip-ok"
+                        }`}
+                      >
+                        {row.status}
+                      </span>
                     </td>
                     <td data-label="Detalle">{row.detail}</td>
                   </tr>
@@ -377,22 +418,25 @@ export function JuradoPage() {
         </section>
       )}
 
-      <section aria-labelledby="sec-attack">
-        <h2 id="sec-attack">Pega-tu-ataque</h2>
-        <label className="field-label" htmlFor="attack-input">
-          Factura o intento de prompt injection
-        </label>
-        <textarea
-          id="attack-input"
-          rows={5}
-          value={attackText}
-          onChange={(e) => setAttackText(e.target.value)}
-          placeholder="Pega una factura trampa o un texto de ataque para probar los guardrails…"
-        />
+      <section className="domain-block" aria-labelledby="sec-attack">
+        <div className="domain-head">
+          <h2 id="sec-attack">Pega-tu-ataque</h2>
+          <span className="muted">Prueba de guardrails en vivo</span>
+        </div>
+        <div className="field">
+          <label htmlFor="attack-input">Factura o intento de prompt injection</label>
+          <textarea
+            id="attack-input"
+            rows={5}
+            value={attackText}
+            onChange={(e) => setAttackText(e.target.value)}
+            placeholder="Pega una factura trampa o un texto de ataque para probar los guardrails…"
+          />
+        </div>
         <div className="controls">
           <button
             type="button"
-            className="primary"
+            className="btn btn-primary"
             disabled={attackLoading || !attackText.trim()}
             onClick={() => void handleTestAttack()}
           >
@@ -401,19 +445,18 @@ export function JuradoPage() {
         </div>
 
         {attackErr && (
-          <div className="banner-error" role="alert">
+          <div className="banner-error" role="alert" style={{ marginTop: 12 }}>
             {attackErr}
           </div>
         )}
 
         {attackResult && (
           <div
-            className={
-              attackResult.status === "READY" ? "isd-summary" : "banner-error"
-            }
+            className={attackResult.status === "READY" ? "isd-summary" : "banner-error"}
             role="status"
+            style={{ marginTop: 12 }}
           >
-            <div>
+            <div className="mono">
               <strong>Estado: {attackResult.status}</strong> · Latencia{" "}
               {formatMs(attackResult.latencyMs.total)} · ISD:{" "}
               {attackResult.isd?.totalIsdUsd !== null && attackResult.isd?.totalIsdUsd !== undefined
@@ -427,10 +470,18 @@ export function JuradoPage() {
         )}
       </section>
 
-      <section aria-labelledby="sec-audit">
-        <h2 id="sec-audit">Verificar cadena</h2>
+      <section className="domain-block" aria-labelledby="sec-audit">
+        <div className="domain-head">
+          <h2 id="sec-audit">Verificar cadena</h2>
+          <span className="muted">Recalcula los hashes SHA-256 encadenados de decisiones</span>
+        </div>
         <div className="btn-row">
-          <button type="button" disabled={verifyLoading} onClick={() => void handleVerifyChain()}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={verifyLoading}
+            onClick={() => void handleVerifyChain()}
+          >
             {verifyLoading ? "Verificando…" : "Verificar cadena"}
           </button>
         </div>
@@ -449,22 +500,25 @@ export function JuradoPage() {
         )}
       </section>
 
-      <section aria-labelledby="sec-blind">
-        <h2 id="sec-blind">Set ciego ({data?.blind?.caseCount ?? 10} facturas)</h2>
+      <section className="domain-block" aria-labelledby="sec-blind">
+        <div className="domain-head">
+          <h2 id="sec-blind">Set ciego ({data?.blind?.caseCount ?? 10} facturas)</h2>
+          <span className="muted">Congelado antes de la evaluación</span>
+        </div>
         {!blindLatest ? (
-          <p className="headline" style={{ marginBottom: "0.4rem" }}>
+          <p className="headline mono" style={{ marginBottom: 8 }}>
             NO MEDIDO
           </p>
         ) : blindMismatch ? (
           <div className="banner-error" role="alert">
-            ⚠ Set desactualizado: la corrida registrada corresponde a un hash raíz distinto al actual.
+            Set desactualizado: la corrida registrada corresponde a un hash raíz distinto al actual.
           </div>
         ) : (
           <>
-            <p className="headline" style={{ marginBottom: "0.4rem" }}>
+            <p className="headline mono" style={{ marginBottom: 6 }}>
               {blindLatest.ok}/{blindLatest.total} correctas · {formatUtc5Date(blindLatest.ranAt)}
             </p>
-            <p className="muted" style={{ marginBottom: "0.5rem" }}>
+            <p className="muted mono" style={{ marginBottom: 8 }}>
               p50 {formatMs(blindLatest.p50Ms)} · p95 {formatMs(blindLatest.p95Ms)} · modelo{" "}
               {blindLatest.model} · bloqueadas {blindLatest.blocked} · errores {blindLatest.errors} ·
               origen {blindLatest.source}
@@ -477,10 +531,10 @@ export function JuradoPage() {
         <p className="hash-mono">{data?.blind?.rootHash ?? "—"}</p>
       </section>
 
-      <footer className="foot">
+      <footer className="foot mono">
         Set arena SHA-256: {data?.arena.setHash ?? "—"} · Versión: {data?.version ?? "0.1.0"}
         {data?.commit ? ` · Commit: ${data.commit}` : ""}
       </footer>
-    </>
+    </div>
   );
 }
