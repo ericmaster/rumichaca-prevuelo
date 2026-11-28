@@ -12,6 +12,7 @@ import { SPIKE_CASES, type SpikeCaseId } from "./ai/spike-cases";
 import { ARENA_CASES, getArenaCase } from "./arena/cases";
 import { computeArenaSetHash, runArenaCase } from "./arena/run";
 import { BLIND_CASE_COUNT, BLIND_ROOT_HASH } from "./blind/hash";
+import { parseRange } from "./core/range";
 import { DEMO_CASES, getDemoCase } from "./fixtures/cases";
 import { analyze, analyzeExtracted, type AnalyzePrices } from "./pipeline/analyze";
 import {
@@ -34,6 +35,7 @@ import {
 
 export type Bindings = {
   AI: AiBinding;
+  ASSETS: Fetcher;
   DB?: D1Like;
   APP_VERSION?: string;
   GIT_SHA?: string;
@@ -366,6 +368,48 @@ const BlindRecordBodySchema = z
 app.get("/health", (c) => c.json({ ok: true, name: "rumichaca-prevuelo", ts: new Date().toISOString() }));
 app.get("/api/health", (c) => c.json({ ok: true }));
 app.get("/deck", (c) => c.redirect("/deck/", 302));
+
+app.on(["GET", "HEAD"], "/video/:file{.+\\.mp4}", async (c) => {
+  const assets = c.env?.ASSETS;
+  if (!assets) {
+    return c.text("ASSETS binding no configurado", 500);
+  }
+
+  const res = await assets.fetch(new Request(new URL(c.req.path, c.req.url)));
+  if (!res.ok) {
+    return res;
+  }
+
+  const buf = await res.arrayBuffer();
+  const size = buf.byteLength;
+  const isHead = c.req.method === "HEAD";
+
+  const headers = new Headers({
+    "Content-Type": "video/mp4",
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "public, max-age=3600",
+  });
+  const etag = res.headers.get("etag");
+  if (etag) {
+    headers.set("ETag", etag);
+  }
+
+  const parsed = parseRange(c.req.header("range"), size);
+  if (parsed === "invalid") {
+    headers.set("Content-Range", `bytes */${size}`);
+    return new Response(null, { status: 416, headers });
+  }
+
+  if (parsed === null) {
+    headers.set("Content-Length", String(size));
+    return new Response(isHead ? null : buf, { status: 200, headers });
+  }
+
+  const slice = buf.slice(parsed.start, parsed.end + 1);
+  headers.set("Content-Range", `bytes ${parsed.start}-${parsed.end}/${size}`);
+  headers.set("Content-Length", String(slice.byteLength));
+  return new Response(isHead ? null : slice, { status: 206, headers });
+});
 
 app.get("/api/prices", async (c) => {
   if (!readLimiter.check(getClientIp(c))) {
