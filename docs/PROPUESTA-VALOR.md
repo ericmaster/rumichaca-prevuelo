@@ -47,8 +47,9 @@
 > Ayudamos a pymes de Quito que importan de Colombia a saber el costo total de su pago y los papeles que les faltan antes de ir al banco, con un pre-vuelo donde la IA lee la factura y el código calcula con fuentes oficiales.
 
 ### 7. Problema en palabras del cliente
-- **Cita real:** `NO MEDIDO: sin cita real`. No se hallaron hilos de pymes COL–ECU; no se inventan.
-- **Evidencia indirecta:**
+- **Cita real de una pyme o de una entrevista propia:** `NO MEDIDO: sin cita real`. El dueño no conoce un contador ni un agente de aduanas; no se hallaron hilos de pymes COL–ECU; no se inventan.
+- **Evidencia secundaria, no entrevista** (9 citas en `docs/VOZ-CLIENTE.md`): en palabras de José Antonio Camposano, presidente de la Corporación de Gremios Exportadores del Ecuador ([Primicias, 28 nov 2024](https://www.primicias.ec/economia/isd-impuesto-salida-divisas-produccion-nacional-materias-primas-84270/)): «…las empresas lo pagaban, pero lo recuperaban; entonces, el efecto neto era cero.» El ISD sobre insumos importados dejó de ser recuperable y pasó a ser un costo que hay que ver antes de pagar. No cubre comisiones del wire ni papeles del banco.
+- **Evidencia indirecta (más débil):**
   - Global66 llama al proceso bancario de importadores «engorroso», con «reportería ineficiente» y horario solo de mañana ([Global66](https://www.global66.com/co/empresas/industrias/importadores/)). Es autopublicidad: pista, no prueba.
   - Mastercard/PCMI/K2 (jul-2025, pymes de LatAm, no solo COL–ECU): enviar USD 250 cuesta 23,3% en promedio ([Mastercard](https://www.mastercard.com/news/latin-america/es/sala-de-prensa/comunicados-de-prensa/pr-es/2025/julio/pagos-transfronterizos-mas-modernos-nuevo-estudio-de-mastercard-revela-camino-para-fortalecer-a-las-pymes-en-america-latina-y-el-caribe/)). No aplica a USD 10.000.
 
@@ -62,7 +63,7 @@
 | `top3` | ✓ | Evitar riesgos (multa/retención) y saber el costo; ahorro de dinero **no** se promete. |
 | `status_quo` | ✓ | Contra banco/agencia, contador y comparadores de comisión. |
 | `por_que` | parcial | Promesa: nada sale sin fuente. Falta probar que importa al cliente. |
-| `validado` | ✗ | Sin validar con clientes, contador o agente de aduanas. |
+| `validado` | parcial | Evidencia secundaria de gremios (`docs/VOZ-CLIENTE.md`); no hay entrevista ni pyme nombrada. |
 
 ### 9. Lean Canvas (12 bloques)
 | Bloque | Estado | Contenido |
@@ -81,7 +82,7 @@
 | **Flujos de ingresos** | `borrador` | `NO DEFINIDO`. *Hipótesis sin validar:* suscripción para pymes o licencia a estudios contables/agentes de aduanas. |
 
 ### 10. Encaje con la rúbrica 30X (Plata sin fronteras)
-- **Impacto (30%):** corredor grande (Colombia, 3.er origen de importaciones de Ecuador: 7,3%; USD 1.949M según BCE/Camecol; la misma corriente medida por Colombia es USD 1.846,7M FOB, Analdex) y un dolor con número ($350–$500 de ISD vs $97,96 de wire). **Hueco:** cero voz de cliente; falta validar con una persona real.
+- **Impacto (30%):** corredor grande (Colombia, 3.er origen de importaciones de Ecuador: 7,3%; USD 1.949M según BCE/Camecol; la misma corriente medida por Colombia es USD 1.846,7M FOB, Analdex) y un dolor con número ($350–$500 de ISD vs $97,96 de wire). **Hueco:** no hay entrevista ni cita de una pyme; hay evidencia secundaria de gremios (`docs/VOZ-CLIENTE.md`). Falta validar el producto con una persona real.
 - **Innovación (20%):** el modelo lee y el código decide; `SIN FUENTE` en vez de adivinar; arena en vivo en `/jurado`. **Hueco:** el listado es público y hoy la entrada es texto pegado.
 - **Viabilidad técnica (20%):** desplegado (Cloudflare Workers + Hono + D1 + Workers AI), precio Belo en vivo + TRM diaria, arena 8/8 · 0/12 y set con hash previo 10/10 (28-nov-2026), 0 errores HTTP. **Hueco:** costo IA `NO MEDIDO`; el gold sale del mismo core.
 - **Viabilidad de implementación (20%):** no mueve dinero, sin integración bancaria ni datos reales; normativa pública. **Hueco:** exención de $1.446 sin verificar (apagada por defecto), corresponsal y comisión/red de Belo estimados, fintech SIMULADA, ingresos `NO DEFINIDO`.
@@ -187,6 +188,6 @@ Es el de la pestaña **Propuesta de valor** + **Lean Canvas** del dashboard del 
 1. **Exención de $1.446/quincena:** si aplica a pagos de importación y cómo se reparte; apagada por defecto.
 2. **Momento del DAI y del cobro del ISD** respecto al pago, y numeral cambiario: confirmar con contador o agente de aduanas.
 3. **Sin dato público:** corresponsal del wire, comisión/red de Belo, tiempo real del SWIFT COL↔ECU, cambio a COP en el banco receptor, tasa de rechazos o retenciones.
-4. **Voz del cliente:** `NO MEDIDO`. No hay validación de que la propuesta se entienda ni de que el dolor se sienta así. Acción de mayor impacto: una llamada de 15 minutos con un contador o agente de aduanas antes del cierre.
+4. **Voz del cliente:** sin entrevista (`docs/EXPERT-CALL.md`). Hay evidencia secundaria de gremios sobre el ISD como costo (`docs/VOZ-CLIENTE.md`); no sustituye hablar con un contador, un agente de aduanas o una pyme, ni cubre comisiones, papeles o demoras del wire.
 5. **Economía:** costo IA por consulta `NO MEDIDO`, línea base manual `NO MEDIDO`, ingresos `NO DEFINIDO`.
 6. **Cifras del corredor:** USD 1.949M (BCE/Camecol) y USD 1.846,7M FOB (Analdex) son la misma corriente medida por cada país; no se concilian aquí.
