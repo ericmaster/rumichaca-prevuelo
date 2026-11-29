@@ -50,7 +50,7 @@ describe("deck HTML estático (/deck)", () => {
     expect(textOnly).toContain("Empresas, NIT/RUC y facturas son datos simulados.");
     expect(textOnly).toContain("Esta aplicación nunca mueve dinero.");
     expect(textOnly).toContain(
-      "TRM oficial diaria (Superfinanciera vía datos.gov.co); precios Belo en vivo con caché de 60 s y respaldo stale ≤5 min.",
+      "TRM oficial diaria (Superfinanciera vía datos.gov.co); precios Belo en vivo con caché de 60 s y, si falla el vivo, última cotización guardada de cualquier antigüedad con su edad.",
     );
   });
 

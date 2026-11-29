@@ -258,9 +258,26 @@ export function JuradoPage() {
       <section className="domain-block" aria-labelledby="sec-jurado-order">
         <div className="domain-head">
           <h2 id="sec-jurado-order">Qué mirar en orden</h2>
-          <a href="/" className="btn btn-secondary btn-sm">
-            Ir al pre-vuelo (/)
-          </a>
+          <div className="btn-row" style={{ marginBottom: 0 }}>
+            <a href="/" className="btn btn-secondary btn-sm">
+              Pre-vuelo (/)
+            </a>
+            <a href="/deck/" className="btn btn-secondary btn-sm">
+              Deck
+            </a>
+            <a href="/video" className="btn btn-secondary btn-sm">
+              Video
+            </a>
+            <a href="/arquitectura" className="btn btn-secondary btn-sm">
+              Arquitectura
+            </a>
+            <a
+              href="https://github.com/ericmaster/rumichaca-prevuelo"
+              className="btn btn-secondary btn-sm"
+            >
+              GitHub
+            </a>
+          </div>
         </div>
         <ol style={{ margin: "0 0 4px", paddingLeft: "20px", lineHeight: 1.6 }}>
           <li>

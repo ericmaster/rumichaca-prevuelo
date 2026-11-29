@@ -5,6 +5,7 @@
 Pre-vuelo de pagos internacionales Ecuador → Colombia para pymes importadoras. Demo pública: **https://rumichaca-prevuelo.ericmaster.workers.dev** · Repo: https://github.com/ericmaster/rumichaca-prevuelo
 
 **Video demo (1:55):** https://rumichaca-prevuelo.ericmaster.workers.dev/video · MP4 directo: https://rumichaca-prevuelo.ericmaster.workers.dev/video/rumichaca-demo.mp4
+**Deck:** https://rumichaca-prevuelo.ericmaster.workers.dev/deck/ · **Arquitectura:** https://rumichaca-prevuelo.ericmaster.workers.dev/arquitectura ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
 
 ## Problema
 Colombia fue el 3.er origen de importaciones de Ecuador en 2024 (7,3 %, [Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)); en 2025 Ecuador importó USD 1.949M CIF desde Colombia ([Camecol/BCE](https://www.camecol.com/de-interes/informe-camecol-balanza-comercial-ecuador---colombia)) y Colombia exportó USD 1.846,7M FOB a Ecuador ([Analdex](https://analdex.org/2026/02/26/comercio-exterior-colombiano-con-ecuador/)). Al pagar una orden de USD 10.000 (USD 6.000 resina + USD 4.000 envases):
@@ -34,7 +35,7 @@ Colombia fue el 3.er origen de importaciones de Ecuador en 2024 (7,3 %, [Analdex
 | Listado ISD (1.123 subpartidas) | **Real** | Acuerdo MPCEI-2026-0043-A (RO 361, 3-sep-2026): 1.014 al 2,5%, 109 al 0% |
 | ISD general 5% y exención $1.446 | **Real (norma)** | SRI 2026; **sin exención** como caso conservador (también por Banca Móvil; puede reducirlo, confirmar con banco/contador) |
 | Tarifario wire Pichincha | **Real (citado)** | Tramos con IVA nov-2026; corresponsal no publicado (estimado) |
-| Belo / COLt (cotización de referencia) | **Real, en vivo (referencia)** | API pública Belo (caché 60 s, stale ≤5 min); envío local a cuentas personales (pago a S.A.S. no confirmado) y COLt para Ecuador no confirmado |
+| Belo / COLt (cotización de referencia) | **Real, en vivo (referencia)** | API pública Belo (caché 60 s; si falla el vivo, última cotización guardada en D1/memoria de cualquier antigüedad con su edad); envío local a cuentas personales (pago a S.A.S. no confirmado) y COLt para Ecuador no confirmado |
 | TRM (COP/USD) | **Real, diaria** | Superfinanciera vía datos.gov.co (`32sa-8pi3`) |
 | Tarifa fintech | **Simulada** | Fórmula ilustrativa (USD 6 + 1,0%) etiquetada `SIMULADA` |
 | Empresas, NIT/RUC y facturas | **Simulado** | Casos ficticios; cero datos personales o bancarios reales |
@@ -43,13 +44,15 @@ Colombia fue el 3.er origen de importaciones de Ecuador en 2024 (7,3 %, [Analdex
 > **Caveat:** Calculado sin exención (caso conservador). La exención de $1.446/quincena puede reducirlo; confírmalo con tu banco o contador.
 
 ## Arquitectura
+Ver documento completo en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y diagrama en vivo en [/arquitectura](https://rumichaca-prevuelo.ericmaster.workers.dev/arquitectura).
+
 ```
 Browser (Vite + React SPA)
    │
 Worker Hono (TS) ──► Workers AI (@cf/mistralai/mistral-small-3.1-24b-instruct)
    │                    solo extrae factura y propone HS (temp 0, JSON schema)
    ├─► src/core/ (puro, sin I/O): isd.ts · routes.ts · expediente.ts · validators.ts
-   ├─► src/adapters/: Belo (caché 60s / stale ≤5m) · TRM diaria (datos.gov.co)
+   ├─► src/adapters/: Belo (caché 60s / última guardada con edad) · TRM diaria (datos.gov.co)
    └─► D1: analysis_snapshots · decisions (hash encadenado) · arena_results · price_snapshots
 ```
 

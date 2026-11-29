@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="sol-title sol-desc">
+  <title id="sol-title">Pre-vuelo de Rumichaca con luz verde antes de pagar</title>
+  <desc id="sol-desc">El modelo lee la factura, el código decide el ISD de 350 dólares con la tabla oficial y la persona decide con expediente completo.</desc>
+
+  <!-- Fondo papel -->
+  <rect width="640" height="420" rx="16" fill="#EFEAE1" stroke="#DDD6CA" stroke-width="2"/>
+
+  <!-- Silueta andina y puente de Rumichaca abierto en verde -->
+  <path d="M24 328 L120 250 L215 294 L320 232 L430 288 L532 244 L616 328 L616 396 L24 396 Z" fill="#E2EBE6"/>
+  <path d="M24 352 L616 352" stroke="#B4CFC3" stroke-width="2"/>
+
+  <!-- Arco Rumichaca con luz verde -->
+  <g transform="translate(228 296)">
+    <path d="M0 56 V28 C0 8 24 0 46 0 H138 C160 0 184 8 184 28 V56" fill="none" stroke="#1F4D3F" stroke-width="4" stroke-linecap="round"/>
+    <path d="M26 56 V34 C26 18 44 12 62 12 H122 C140 12 158 18 158 34 V56" fill="#E7F0EC" stroke="#1F4D3F" stroke-width="2"/>
+    <circle cx="92" cy="32" r="14" fill="#1F4D3F"/>
+    <path d="M85 32 L90 37 L100 26" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Ruta continua EC -> CO -->
+  <rect x="44" y="362" width="54" height="24" rx="6" fill="#1F4D3F"/>
+  <text x="71" y="378" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF">EC</text>
+  <rect x="542" y="362" width="54" height="24" rx="6" fill="#1F4D3F"/>
+  <text x="569" y="378" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#FFFFFF">CO</text>
+  <path d="M108 374 H532" stroke="#1F4D3F" stroke-width="3"/>
+
+  <!-- Paso 1: Modelo lee -->
+  <g transform="translate(36 44)">
+    <rect width="166" height="220" rx="12" fill="#FFFFFF" stroke="#DDD6CA" stroke-width="2"/>
+    <rect x="14" y="14" width="138" height="26" rx="6" fill="#EFEAE1"/>
+    <text x="83" y="31" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#1C211F">1. Modelo lee</text>
+
+    <rect x="14" y="54" width="138" height="36" rx="6" fill="#F5F2EC" stroke="#DDD6CA" stroke-width="1.5"/>
+    <text x="24" y="76" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#1C211F">Resina · $6.000</text>
+
+    <rect x="14" y="100" width="138" height="36" rx="6" fill="#F5F2EC" stroke="#DDD6CA" stroke-width="1.5"/>
+    <text x="24" y="122" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#1C211F">Envases · $4.000</text>
+
+    <line x1="14" y1="154" x2="152" y2="154" stroke="#1F4D3F" stroke-width="2.5"/>
+    <text x="83" y="178" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600" fill="#1F4D3F">PDF / JPG / PNG</text>
+    <text x="83" y="198" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="#5A615D">Solo extrae campos</text>
+  </g>
+
+  <!-- Flecha 1 -> 2 -->
+  <path d="M206 154 H232" stroke="#1F4D3F" stroke-width="3" stroke-linecap="round"/>
+  <path d="M226 148 L234 154 L226 160" fill="none" stroke="#1F4D3F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Paso 2: Código decide -->
+  <g transform="translate(237 44)">
+    <rect width="166" height="220" rx="12" fill="#1F4D3F"/>
+    <rect x="14" y="14" width="138" height="26" rx="6" fill="#163A30"/>
+    <text x="83" y="31" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#FFFFFF">2. Código decide</text>
+
+    <rect x="14" y="54" width="138" height="62" rx="8" fill="#E7F0EC"/>
+    <text x="83" y="75" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11" font-weight="600" fill="#163A30">ISD sin exención</text>
+    <text x="83" y="102" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="24" font-weight="600" fill="#163A30">$350</text>
+
+    <text x="83" y="140" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#E7F0EC">2,5% + 5% (vs $500)</text>
+    <text x="83" y="162" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="#E7F0EC">1.123 subpartidas</text>
+
+    <rect x="14" y="176" width="138" height="28" rx="6" fill="#F5F2EC"/>
+    <text x="83" y="194" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600" fill="#1C211F">Falla cerrado</text>
+  </g>
+
+  <!-- Flecha 2 -> 3 -->
+  <path d="M407 154 H433" stroke="#1F4D3F" stroke-width="3" stroke-linecap="round"/>
+  <path d="M427 148 L435 154 L427 160" fill="none" stroke="#1F4D3F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Paso 3: Persona decide -->
+  <g transform="translate(438 44)">
+    <rect width="166" height="220" rx="12" fill="#FFFFFF" stroke="#1F4D3F" stroke-width="2"/>
+    <rect x="14" y="14" width="138" height="26" rx="6" fill="#E7F0EC"/>
+    <text x="83" y="31" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#163A30">3. Persona decide</text>
+
+    <g font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#1C211F">
+      <circle cx="26" cy="66" r="8" fill="#1F4D3F"/>
+      <path d="M22 66 L25 69 L30 63" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+      <text x="42" y="70">Subpartidas</text>
+
+      <circle cx="26" cy="98" r="8" fill="#1F4D3F"/>
+      <path d="M22 98 L25 101 L30 95" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+      <text x="42" y="102">3 rutas citadas</text>
+
+      <circle cx="26" cy="130" r="8" fill="#1F4D3F"/>
+      <path d="M22 130 L25 133 L30 127" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+      <text x="42" y="134">Expediente PDF</text>
+    </g>
+
+    <rect x="14" y="156" width="138" height="48" rx="8" fill="#E7F0EC" stroke="#1F4D3F" stroke-width="1.5"/>
+    <text x="83" y="177" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#163A30">Listo para banco</text>
+    <text x="83" y="194" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="#1F4D3F">Nunca mueve dinero</text>
+  </g>
+</svg>
