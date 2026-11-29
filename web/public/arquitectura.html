@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rumichaca: arquitectura del sistema</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    @font-face { font-family: "IBM Plex Sans"; src: url("/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("/fonts/ibm-plex-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+    :root {
+      --ink: #1C211F;
+      --green: #1F4D3F;
+      --green-dark: #163A30;
+      --green-soft: #E7F0EC;
+      --paper: #F5F2EC;
+      --surface: #FFFFFF;
+      --surface-2: #EFEAE1;
+      --line: #DDD6CA;
+      --muted: #5A615D;
+      --warn-bg: #F8E3DE;
+      --warn-line: #E5B5AA;
+      --warn-ink: #9B2C1F;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "IBM Plex Sans", system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+    .brand {
+      font-weight: 600;
+      color: var(--green);
+      letter-spacing: 0.02em;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      margin: 6px 0 8px;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 28px 0 10px;
+      color: var(--green-dark);
+    }
+    p.sub {
+      margin: 0 0 20px;
+      color: var(--muted);
+      max-width: 72ch;
+    }
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.9em;
+      background: var(--surface-2);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 18px 0 26px;
+    }
+    .diagram-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .card p, .card li {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    .card ul, .card ol {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .alert-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 20px;
+      color: var(--ink);
+      font-size: 14.5px;
+    }
+    .alert-box strong {
+      color: var(--warn-ink);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 600;
+    }
+    tr:last-child td {
+      border-bottom: 0;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+    .links a {
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .links a.primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #FFFFFF;
+    }
+    footer {
+      margin-top: 28px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">Rumichaca · Arquitectura del sistema</div>
+    <h1>El modelo lee, el código decide, la persona decide</h1>
+    <p class="sub">
+      Vista técnica de Rumichaca en producción: Cloudflare Worker con Hono, Workers AI para lectura de facturas, núcleo determinista sin I/O y base D1 con cadena de hashes. Esta aplicación nunca mueve dinero.
+    </p>
+
+    <div class="diagram-card">
+      <img
+        src="/arquitectura/diagrama.svg"
+        alt="Diagrama de flujo entre navegador Vite y React, Cloudflare Worker con Hono, Workers Assets, Workers AI, núcleo determinista, adaptadores Belo y TRM y D1"
+      />
+    </div>
+
+    <h2>Stack y separación de responsabilidades</h2>
+    <div class="grid">
+      <section class="card">
+        <h3>Frontend y activos estáticos</h3>
+        <ul>
+          <li>SPA en Vite y React (<code>/</code> y <code>/jurado</code>) con fuentes IBM Plex locales.</li>
+          <li>Páginas estáticas bajo CSP estricto sin CDNs: <code>/deck/</code>, <code>/video</code> y <code>/arquitectura</code>.</li>
+          <li>El Worker intercepta <code>/video/*.mp4</code> con <code>parseRange</code> para responder <code>206 Partial Content</code>, porque Workers Assets ignora la cabecera <code>Range</code>.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>Worker Hono y Workers AI</h3>
+        <ul>
+          <li><code>src/index.ts</code> valida entradas con <code>zod</code>, aplica rate limit por IP y expone la API.</li>
+          <li><code>@cf/mistralai/mistral-small-3.1-24b-instruct</code> extrae texto o imagen de la factura (<code>toMarkdown</code> y visión) y propone subpartidas HS.</li>
+          <li>El modelo nunca fija tarifas de ISD ni calcula montos finales.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>Núcleo determinista (<code>src/core</code>)</h3>
+        <ul>
+          <li><code>isd.ts</code> aplica las 1.123 subpartidas de <code>data/isd_annex.json</code> (Acuerdo MPCEI-2026-0043-A) y 5% general, sin exención por defecto.</li>
+          <li><code>routes.ts</code> compara Transferencia bancaria, Fintech simulada y Belo de referencia.</li>
+          <li><code>expediente.ts</code> arma el checklist previo al pago y <code>validators.ts</code> exige coherencia total.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>Adaptadores y almacenamiento D1</h3>
+        <ul>
+          <li><code>src/adapters/prices.ts</code> consulta Belo en vivo con caché de 60 s y respaldo en D1 (<code>price_snapshots</code>); si falla el vivo, devuelve la última cotización guardada de cualquier antigüedad con su edad (o <code>SIN FUENTE</code> si nunca hubo precio).</li>
+          <li>TRM oficial diaria de Superfinanciera (<code>datos.gov.co</code>) con respaldo vigente del día o hasta 5 min.</li>
+          <li>D1 guarda <code>decisions</code>, <code>arena_results</code>, <code>blind_runs</code> y <code>analysis_snapshots</code>.</li>
+        </ul>
+      </section>
+    </div>
+
+    <h2>Flujo de un pre-vuelo</h2>
+    <div class="card">
+      <ol>
+        <li><strong>Carga:</strong> subes PDF con texto, JPG o PNG (máx. 5 MB) o eliges una factura simulada.</li>
+        <li><strong>Lectura:</strong> Workers AI extrae campos y propone subpartidas; la persona revisa y edita antes de calcular.</li>
+        <li><strong>Cálculo determinista:</strong> <code>src/core</code> verifica suma, límites y listado oficial de 1.123 subpartidas, o bloquea con <code>SIN FUENTE: no calculo</code>.</li>
+        <li><strong>Decisión y trazabilidad:</strong> al pulsar <code>Decido yo</code>, D1 encadena la decisión en SHA-256 y habilita el expediente PDF y JSON.</li>
+      </ol>
+    </div>
+
+    <h2>Falla cerrado y cadena de hashes</h2>
+    <div class="grid">
+      <section class="card">
+        <h3>Falla cerrado (<code>SIN FUENTE</code>)</h3>
+        <p>
+          Si falta una subpartida verificable, aparece un capítulo HS inválido (fuera de 01 a 97 o capítulo 77), la suma de líneas no coincide con el total, supera 12 líneas o hay delimitadores sospechosos, el sistema bloquea el cálculo y oculta el botón de decisión.
+        </p>
+      </section>
+      <section class="card">
+        <h3>Cadena SHA-256 en D1</h3>
+        <p>
+          Cada registro en <code>decisions</code> calcula <code>sha256Hex(prevHash + canonicalJson(record))</code>. Un índice único en <code>prev_hash</code> impide bifurcaciones concurrentes y <code>/api/audit/verify</code> recalcula toda la secuencia.
+        </p>
+      </section>
+    </div>
+
+    <h2>Real vs simulado</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Componente</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Listado ISD (1.123 subpartidas) y tarifa 5%</td>
+          <td><strong>Real</strong></td>
+          <td>Acuerdo MPCEI-2026-0043-A (RO 361) y norma SRI; calculado sin exención ($1.446/quincena es inferencia, confirmar con banco o contador).</td>
+        </tr>
+        <tr>
+          <td>Tarifario wire Pichincha</td>
+          <td><strong>Real (citado)</strong></td>
+          <td>Nov-2026 (personas, IVA incl.); corresponsal estimado.</td>
+        </tr>
+        <tr>
+          <td>Belo / COLt y TRM diaria</td>
+          <td><strong>Real (referencia / diaria)</strong></td>
+          <td>Belo de referencia (envío local a cuentas personales; S.A.S. y COLt para EC no confirmados); TRM diaria Superfinanciera.</td>
+        </tr>
+        <tr>
+          <td>Fintech, empresas y facturas</td>
+          <td><strong>Simulada / Simulado</strong></td>
+          <td>Tarifa ilustrativa y datos ficticios para demostración.</td>
+        </tr>
+        <tr>
+          <td>Envío de dinero</td>
+          <td><strong>No existe</strong></td>
+          <td>Fuera de alcance: esta aplicación nunca mueve dinero.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="alert-box">
+      <strong>Alcance estricto:</strong> esta aplicación nunca mueve dinero. Empresas, NIT/RUC y facturas son datos simulados. Costo de IA por consulta y tiempos SWIFT reales: NO MEDIDO.
+    </div>
+
+    <div class="links">
+      <a class="primary" href="/">Ir al pre-vuelo</a>
+      <a href="/jurado">Vista Jurado</a>
+      <a href="/deck/">Deck</a>
+      <a href="/video">Video demo</a>
+      <a href="https://github.com/ericmaster/rumichaca-prevuelo/blob/main/docs/ARCHITECTURE.md">Documento en GitHub</a>
+    </div>
+
+    <footer>Empresas, NIT/RUC y facturas son datos simulados. Hackathon 30X · reto "Plata sin fronteras".</footer>
+  </main>
+</body>
+</html>

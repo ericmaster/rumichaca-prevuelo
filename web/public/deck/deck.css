@@ -294,6 +294,44 @@ h3 {
   gap: 0.85rem;
 }
 
+.flow-grid.flow-2x2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.split-art {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.split-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.compact-quote {
+  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
+  padding: 0.75rem 1rem;
+}
+
+.art-frame {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.slide-art {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  border-radius: 12px;
+}
+
 .flow-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -565,6 +603,14 @@ body.show-notes .notes {
   .flow-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .split-art {
+    grid-template-columns: 1fr;
+  }
+
+  .slide-art {
+    max-width: 480px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -575,8 +621,19 @@ body.show-notes .notes {
 
   .stats-grid,
   .flow-grid,
+  .flow-grid.flow-2x2,
   .two-col {
     grid-template-columns: 1fr;
+  }
+
+  .controls-left {
+    flex-wrap: wrap;
+    gap: 0.2rem;
+  }
+
+  .ctrl-link {
+    padding: 0.35rem 0.45rem;
+    font-size: 0.84rem;
   }
 
   .hint {
@@ -710,6 +767,19 @@ body.print-mode .points li {
 
 body.print-mode .points.compact li {
   font-size: 23px;
+}
+
+body.print-mode .split-art {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+body.print-mode .slide-art {
+  max-width: 720px;
+}
+
+body.print-mode .compact-quote {
+  font-size: 24px;
 }
 
 body.print-mode .notes {

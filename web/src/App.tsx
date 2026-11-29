@@ -54,6 +54,7 @@ export function App() {
               Jurado
             </a>
             <a href="/deck/">Deck</a>
+            <a href="/arquitectura">Arquitectura</a>
           </nav>
 
           <details ref={mobileMenuRef} className="mobile-nav-menu">
@@ -84,6 +85,7 @@ export function App() {
                 Jurado
               </a>
               <a href="/deck/">Deck</a>
+              <a href="/arquitectura">Arquitectura</a>
             </nav>
           </details>
         </div>

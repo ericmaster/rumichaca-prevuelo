@@ -41,4 +41,4 @@ Rumichaca es el pre-vuelo de pagos Ecuador → Colombia donde el modelo lee la f
 - **Fintech simulada:** `Fintech internacional (SIMULADA): tarifa ilustrativa, no representa una cotización real.`
 - **Datos simulados:** `Empresas, NIT/RUC y facturas son datos simulados.`
 - **No mueve dinero:** `Esta aplicación nunca mueve dinero.`
-- **TRM diaria y precios Belo:** `TRM oficial diaria (Superfinanciera vía datos.gov.co); precios Belo en vivo con caché de 60 s y respaldo stale ≤5 min.`
+- **TRM diaria y precios Belo:** `TRM oficial diaria (Superfinanciera vía datos.gov.co); precios Belo en vivo con caché de 60 s y, si falla el vivo, última cotización guardada de cualquier antigüedad con su edad.`
