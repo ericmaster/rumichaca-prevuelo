@@ -1,5 +1,7 @@
 # Finalistas Belo · Plata sin fronteras (30X nov 2026)
 
+La galería pública y los ganadores del 2026-12-02 están en `docs/GANADORES-ANALISIS.md`. Este archivo conserva el corte del 29 nov, cuando la galería pedía login.
+
 Análisis interno, fuera de la app. No inventa datos: lo que no apareció en público se marca «no encontrado».
 
 - **Resultado nuestro:** Rumichaca no pasó a la final. Fuente: mensaje de Eric (29 nov 2026, America/Guayaquil) con la gráfica oficial «Finalistas reto Belo: Plata sin fronteras».
